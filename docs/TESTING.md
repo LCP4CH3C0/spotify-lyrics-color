@@ -1,0 +1,173 @@
+# Testing
+
+This file is the full test flow for Spotify Lyrics Color, written so that anyone can repeat it and check the results for themselves.
+
+There are two levels:
+
+1. **Simulated tests.** Automatic, run in seconds, touch nothing on your machine. They prove the installer runs the right steps on Linux and macOS, and that the panel logic of the extension is right.
+2. **Real tests.** Manual, on a real Spotify. They prove the panel shows up and the colors change. No script can do this part for you, because it needs a logged-in Spotify and a pair of eyes.
+
+## The scenarios
+
+| Code | Scenario | Windows | macOS | Linux |
+|---|---|---|---|---|
+| A | Desktop app from the Microsoft Store + Spicetify | yes | does not exist | does not exist |
+| B | Web player (`open.spotify.com`) + Stylus | yes | yes | yes |
+| C | Desktop app from spotify.com (or the distribution package) + Spicetify | yes | yes | yes |
+
+That makes seven cells: A-Windows, B-Windows, B-macOS, B-Linux, C-Windows, C-macOS, C-Linux.
+
+Phones and tablets are out of scope. See the README.
+
+**Current state:** the three Windows cells (A, B and C) have been tested. The macOS and Linux cells have not; see the results table at the end.
+
+## Level 1: simulated tests
+
+### The extension
+
+```bash
+node tests/extension.test.js
+```
+
+Loads `extension/lyricsColor.js` against a small fake of the browser and of Spicetify, then uses the panel the way a person would: picks a color, types valid and invalid hex values, clicks each preset, saves, replaces and deletes a preset of its own, switches the custom colors off and on, and restarts with saved settings in English and in Portuguese. After each step it checks the CSS that was written and what was saved. It also checks that tampered saved values are ignored and that the extension still works when the bottom bar API is missing.
+
+It checks logic only. It cannot tell whether the panel looks right or whether Spotify repaints; that is Level 2.
+
+### The installer
+
+```bash
+bash tests/install-sh.test.sh
+```
+
+Works on Linux, macOS and Windows (Git Bash). The test creates a temporary home folder and puts a fake `spicetify` and a fake `uname` first on `PATH`. The fake `spicetify` only writes down the commands it receives. Your real Spotify and Spicetify are never touched.
+
+For each simulated system (Linux, then macOS) it runs this cycle and checks every step:
+
+1. install: the extension file is copied, it is identical to the one in the repository, it is enabled in the config, and `backup apply` is called;
+2. install again: nothing is enabled twice;
+3. uninstall: the extension is removed from the config and the file is deleted, and `spicetify restore` is **not** called;
+4. uninstall again: no error when nothing is left;
+5. install after uninstall: everything comes back.
+
+It also checks that the installer refuses an unknown system without touching anything.
+
+The Windows installer (`scripts/install.ps1`) has no simulated test yet. What is checked for it automatically is the PowerShell syntax and that it refuses to run as Administrator.
+
+## Level 2: real tests
+
+Every real test is the same cycle: **clean, install, check, uninstall, check**. Use the installer from this repository in every case; do not install the extension by hand, because the installer is part of what is being tested.
+
+Write down your Spotify version (profile menu > About Spotify), your Spicetify version (`spicetify -v`) and your OS version before you start.
+
+### The checklist (same for A and C)
+
+Run these after installing. Pick a song whose cover gives a strong color, such as red or pink.
+
+| # | Check | Expected |
+|---|---|---|
+| 1 | Look at the bottom bar, left of the lyrics button, and at the profile menu (top right) | There is a droplet button in the bar and a "Lyrics Color" item in the menu |
+| 2 | Click each one | The same panel opens with a "Custom colors" switch, a preview, three colors (background, current line, other lines) and three presets. If the lyrics were not open, they open behind the panel |
+| 3 | Play the song and open the lyrics, without touching the panel first | Background is dark grey (`#1e1e1e`), current line is white: custom colors are on by default after a first install |
+| 4 | Skip to a song with a different cover color | Background stays dark grey |
+| 5 | In the panel, click the background color. Drag in the color square and on the hue bar | A small box with a color square and a hue bar floats under that color, with no eyedropper and no format button, and the rest of the panel does not move. The lyrics view changes while you drag, with no restart. Clicking the color again, or anywhere else in the panel, closes the picker |
+| 6 | Type a hex value such as `#003344` in a hex field and press Tab | The color applies. An invalid value snaps back to the previous one |
+| 7 | Click each preset (Gray, Black, White) | The lyrics view follows each one, the clicked preset is highlighted, and the form under the list shows its name. A preset is always highlighted, and the form is always visible, with "Delete" and "Save changes" and no "Cancel" |
+| 7b | Pick your own colors, click "+ New", type a name, click "Save". Click another preset, then yours. Restart Spotify | Your preset appears at the end of the list, selected. It applies its colors when clicked and is still there, and still selected, after the restart. The name field stops at 50 characters and shows a counter. At five presets "+ New" and the album button are switched off |
+| 7f | Select Black, change a color and the name, click "Save changes". Then click "Delete" | The starting preset takes the new name and colors; no extra preset is created. "Delete" removes the selected preset, the panel stays open, and the neighbouring preset becomes selected and applied. The last preset left cannot be deleted. "Save changes" only shows while the name or a color differs from the selected preset |
+| 7g | Try to save a preset with a name that exists, then with the exact colors of an existing preset | Both are refused, with a message saying why |
+| 7i | Click "Uninstall" at the bottom. Cancel. Click it again and confirm | A box opens in the middle with the panel dimmed behind it. Cancel changes nothing. Confirming erases the saved colors and presets (the panel returns to Gray) and shows two steps: close Spotify, then "Uninstall Lyrics Color" in the Start menu. Nothing is copied to the clipboard |
+| 7k | Close Spotify. In the Start menu, run "Uninstall Lyrics Color" | A window shows what was removed and waits for a key. Afterwards the extension, the icon, both "Spotify (Lyrics Color)" shortcuts, the Start menu entry and the three `lyrics-color-uninstall` files are gone |
+| 7h | With lyrics showing, click "Save the album colors as a preset", at the top | A preset named after the album appears, with the colors the lyrics have when the switch is off. The colors in use do not change. Clicking again for the same album is refused |
+| 7j | Open the color picker, "Uninstall", click "Restore defaults" once, switch off and on | The panel never changes size. Only the presets part (the list and the form under it) may change its height |
+| 7c | Close the panel with the ×, open it again and click outside it | The panel closes both ways |
+| 7d | From the home screen, with a song that has lyrics, click the droplet | Spotify's normal lyrics view opens first, the same one the lyrics button opens, and then the panel opens once, without flashing. With the lyrics already open, they stay open |
+| 7e | Click "Restore defaults" twice | The first click asks for confirmation. The second returns to Gray, switch on, with the three starting presets and none of yours |
+| 8 | Turn the "Custom colors" switch off, then skip through a few songs | The album color comes back and changes from song to song. Turning the switch on brings your colors back. While it is off, the colors, the presets and the album button are dimmed and cannot be clicked; only the switch, "Restore defaults" and "Uninstall" work |
+| 9 | Choose a color, close Spotify, open it again | Your color is still there |
+| 10 | Look at the rest of Spotify (home, playlists, your theme) | Nothing else changed |
+| 11 | Change Spotify's language (Settings > Language) between English, Portuguese, Spanish and Chinese, restart, open the panel | The panel texts follow the language. Any other language shows English |
+| 11b | Run the installer a second time, then look in the Spicetify config folder | Your colors and presets are kept. No new files appeared: still one `lyricsColor.js`, one `.ico` (Store version only) and the same shortcuts |
+| 12 | With a Spicetify theme or snippet that also sets the lyrics colors active, change a color in the panel | The panel still wins. This failed before the selector fix of 2026-12-08. Note that with such a theme active, switching "Custom colors" off shows the theme's colors and not the album color, because the theme is then the one in charge |
+
+### The checklist for B (web player)
+
+| # | Check | Expected |
+|---|---|---|
+| 1 | Install the userstyle in Stylus | Stylus shows "Spotify Lyrics Color" as active on `open.spotify.com` |
+| 2 | Play a song with a strong cover color and open the lyrics | Background is dark grey, current line is white |
+| 3 | Skip to a song with a different cover color | Background stays dark grey |
+| 4 | Stylus icon > gear next to the style > change the background | The page changes as you pick |
+| 5 | Disable the style in Stylus | The album color comes back |
+| 6 | Reload the page with the style enabled | Your colors are still there |
+
+### A-Windows: Microsoft Store version
+
+1. **Clean.** Double-click `uninstall.cmd`. Close Spotify.
+2. **Install.** Double-click `install.cmd`, or paste the one-line command from the README in a normal PowerShell window.
+   - Expected: the installer says "Microsoft Store version detected", finishes with "Done", creates the shortcut "Spotify (Lyrics Color)" on the desktop and in the Start menu, and opens Spotify.
+3. **Check.** Run the checklist. Open Spotify only through the shortcut.
+4. **Store-specific checks.**
+   - Close Spotify and open it through the shortcut again: the panel is still there.
+   - Open Spotify through the Start menu instead: the panel is **not** there. This is the known Store limit, not a failure.
+5. **Uninstall.** Double-click `uninstall.cmd`.
+   - Expected: "Lyrics Color removed", both shortcuts are gone.
+6. **Check.** Open Spotify: no "Lyrics Color" item in the menu, lyrics use the album color again.
+
+### C-Windows: version from spotify.com
+
+1. **Prepare.** If you have the Store version, remove it (Settings > Apps > Spotify > Uninstall), install Spotify from https://www.spotify.com/download, open it, log in and close it.
+2. **Clean.** Double-click `uninstall.cmd`.
+3. **Install.** Double-click `install.cmd`, or use the one-line command.
+   - Expected: no Store warning, no "Spotify (Lyrics Color)" shortcut (one left from an earlier Store install is removed), ends with "Done".
+4. **Check.** Open Spotify from the Start menu and run the checklist.
+5. **Uninstall.** Double-click `uninstall.cmd`.
+6. **Check.** No "Lyrics Color" item, album colors are back.
+7. **Fresh machine check, if you can.** Repeat steps 3 and 4 on a Windows user that never had Spicetify, to test the part where the installer installs Spicetify.
+
+### C-macOS
+
+1. **Prepare.** Install Spotify from https://www.spotify.com/download, open it, log in, quit it (Cmd+Q).
+2. **Clean.** `bash scripts/uninstall.sh`
+3. **Install.** `bash scripts/install.sh`
+   - Expected: ends with "Done". macOS may ask permission for the terminal to change an app; allow it.
+4. **Check.** Open Spotify and run the checklist.
+5. **Uninstall.** `bash scripts/uninstall.sh`
+6. **Check.** No "Lyrics Color" item, album colors are back.
+
+### C-Linux
+
+Note which package you have: the official apt repository, Flatpak, or your distribution package. Snap is not supported by Spicetify; with Snap the expected result is that the installer stops with a clear message and changes nothing.
+
+1. **Prepare.** Install Spotify, open it, log in, close it. For apt and distribution packages, Spicetify needs write access to the Spotify folder; follow the Spicetify note for your package: https://spicetify.app/docs/advanced-usage/installation
+2. **Clean.** `bash scripts/uninstall.sh`
+3. **Install.** `bash scripts/install.sh`
+   - Expected: ends with "Done". If it stops on permissions, the message points to the Spicetify page above.
+4. **Check.** Open Spotify and run the checklist.
+5. **Uninstall.** `bash scripts/uninstall.sh`
+6. **Check.** No "Lyrics Color" item, album colors are back.
+
+### B on Windows, macOS and Linux
+
+Same steps on the three systems. Test at least one Chromium browser (Chrome, Edge, Brave) and Firefox.
+
+1. **Clean.** Remove "Spotify Lyrics Color" from Stylus if it is there.
+2. **Install.** Install Stylus, then open `userstyle/lyrics-color.user.css` in raw view and accept the install.
+3. **Check.** Run the web player checklist.
+4. **Uninstall.** Delete the style in Stylus.
+5. **Check.** Reload: album colors are back.
+
+## Results
+
+One line per test run. Add yours through a pull request.
+
+| Cell | Date | Versions | Result | Notes |
+|---|---|---|---|---|
+| Simulated installer, Linux and macOS | 2026-12-08 | run on Windows 11 with Git Bash | All checks passed | Simulation only, no real Spotify |
+| Simulated extension logic | 2026-12-08 | Node 22+, run on Windows 11 | All checks passed | Simulation only, no real Spotify |
+| A-Windows | 2026-12-08 | Spotify 1.3.12 (Store), Spicetify 2.46.7, Windows 11 | Partial | Several rounds on one machine. Confirmed in the real app: installer, shortcut, bottom bar button, panel in Portuguese, color changes on the current song, the switch returning to the album color for each song, saving and deleting presets. Found and fixed along the way: a leftover theme overriding the extension (the selector was made stronger), the "lines already sung" color that Spotify 1.3.12 no longer reads (removed from the panel), the panel closing when a preset was deleted, and opening the lyrics by address, which showed a broken page (now done through Spotify's own button). The newest panel (one list of presets, its own color picker, the uninstall box, four languages) has passed only the simulated tests so far. |
+| C-Windows | 2026-12-08 | Spotify 1.3.12 (spotify.com), Spicetify 2.46.7, Windows 11 | Partial | Same machine as A, after removing the Store app. The installer detected the spotify.com version and the panel and colors work from the normal Spotify icon. Spicetify was already installed, so the step where the installer installs Spicetify was not exercised. The uninstall half of the cycle was not reported. |
+| B-Windows | 2026-12-08 | Chrome with Stylus, Windows 11 | Pass | Stylus opened its install page from an address ending in `.user.css`, the lyrics took the colors, the Stylus pickers changed them, disabling the style brought the album color back, and the colors were still there after a reload. Firefox and other browsers not tested. |
+| B-macOS | | | Not tested yet | |
+| B-Linux | | | Not tested yet | |
+| C-macOS | | | Not tested yet | |
+| C-Linux | | | Not tested yet | |

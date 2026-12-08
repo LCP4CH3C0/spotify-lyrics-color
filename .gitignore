@@ -1,0 +1,9 @@
+# Local notes and scratch output
+*.log
+*.png
+!docs/*.png
+!docs/images/*.png
+node_modules/
+.claude/
+# Temporary review notes in Portuguese
+REVISAO*.md

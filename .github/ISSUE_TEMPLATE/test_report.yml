@@ -1,0 +1,44 @@
+name: Test report
+description: Tell us how it went on your system, whether it worked or not
+labels: [test report]
+body:
+  - type: markdown
+    attributes:
+      value: The test flows are in docs/TESTING.md. A report that everything worked is as useful as a failure.
+  - type: dropdown
+    id: cell
+    attributes:
+      label: What you tested
+      options:
+        - A-Windows (Microsoft Store app)
+        - B-Windows (web player)
+        - B-macOS (web player)
+        - B-Linux (web player)
+        - C-Windows (app from spotify.com)
+        - C-macOS (desktop app)
+        - C-Linux (desktop app)
+    validations:
+      required: true
+  - type: input
+    id: versions
+    attributes:
+      label: Versions
+      description: System, Spotify, Spicetify and Lyrics Color
+      placeholder: Ubuntu 24.04 (apt), Spotify 1.3.12, Spicetify 2.46.7, Lyrics Color 1.0.0
+    validations:
+      required: true
+  - type: dropdown
+    id: result
+    attributes:
+      label: Result
+      options:
+        - Everything in the checklist passed
+        - Some checks failed
+        - The installer failed
+    validations:
+      required: true
+  - type: textarea
+    id: notes
+    attributes:
+      label: Notes
+      description: Which checks failed, what you saw, and the installer output if it failed.

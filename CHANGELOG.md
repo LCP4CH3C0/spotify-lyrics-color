@@ -1,0 +1,38 @@
+# Changelog
+
+All notable changes to this project are listed here.
+
+The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
+
+## [Unreleased]
+
+First version, not yet published.
+
+### Added
+
+- Spicetify extension that replaces the album-colored lyrics background with colors you choose.
+- Panel inside Spotify, opened from a button in the bottom bar or from the profile menu:
+  - "Custom colors" switch, on by default; off returns to the album color;
+  - its own color picker (color square and hue bar) and a hex field for the background, the current line and the other lines;
+  - presets, up to five, starting with Gray (default), Black and White;
+  - every preset can be renamed, recolored or deleted, with no repeated names or colors;
+  - "Save album colors", a preset from the cover colors of the song that is playing, named after the album;
+  - opens the lyrics view first when it is not already showing;
+  - "Restore defaults", which also removes everything the extension saved;
+  - "Uninstall", which erases the saved colors and points to the "Uninstall Lyrics Color" entry in the Start menu;
+  - live preview;
+  - English, Portuguese, Spanish and Chinese (Simplified), following Spotify's language.
+- One-command and double-click installers for Windows, including the Microsoft Store version of Spotify (desktop and Start menu shortcut with the Spotify icon).
+- Installer and uninstaller for macOS and Linux.
+- The installers leave a copy of the uninstaller next to the Spicetify config, so uninstalling does not need the project folder.
+- `install.cmd` and `uninstall.cmd` wait for a key before closing, so the result can be read.
+- Userstyle for the web player, with color pickers in Stylus.
+- Simulated tests for the panel logic and for the macOS and Linux installer, run in CI.
+- Documentation: architecture, security and transparency, test flows.
+
+### Known limits
+
+- Real-world testing so far covers only Windows, on one machine: the Microsoft Store version and the spotify.com version. See `docs/TESTING.md`.
+- The web player needs Stylus, a third-party browser extension, and has been tested only in Chrome. The colors are changed in the Stylus menu; there is no panel on the page. A dedicated browser extension is a possibility for later.
+- A Spotify update removes the modification until the installer is run again.
+- The Microsoft Store version of Spotify must be opened through the "Spotify (Lyrics Color)" shortcut.

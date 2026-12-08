@@ -1,0 +1,130 @@
+#!/usr/bin/env bash
+# Simulated install/uninstall cycle for scripts/install.sh and scripts/uninstall.sh.
+#
+# It does NOT touch your Spotify or your real Spicetify. It creates a temporary HOME
+# and puts two fakes first on PATH:
+#   - "spicetify", which only records the commands it gets;
+#   - "uname", which reports the system being simulated (Linux, then macOS).
+# That lets the installer logic be checked on any machine and in CI.
+#
+# This proves the installer does the right steps. It does not prove that Spotify shows
+# the panel; that part is the manual checklist in docs/TESTING.md.
+#
+# Usage: bash tests/install-sh.test.sh
+
+set -u
+
+ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+TMP="$(mktemp -d)"
+trap 'rm -rf "$TMP"' EXIT
+
+REAL_UNAME="$(command -v uname)"
+export REAL_UNAME
+STUB_DIR="$TMP/bin"
+mkdir -p "$STUB_DIR"
+
+# Fake spicetify: logs every call and keeps a tiny "extensions" list.
+cat > "$STUB_DIR/spicetify" <<'STUB'
+#!/usr/bin/env bash
+echo "$*" >> "$STUB_LOG"
+if [ "${1:-}" = "-c" ]; then
+  echo "$HOME/.config/spicetify/config-xpui.ini"
+elif [ "${1:-}" = "config" ] && [ "${2:-}" = "extensions" ]; then
+  if [ -z "${3:-}" ]; then
+    cat "$STUB_STATE"
+  elif [ "${3%-}" != "$3" ]; then
+    grep -v -x "${3%-}" "$STUB_STATE" > "$STUB_STATE.tmp" || true
+    mv "$STUB_STATE.tmp" "$STUB_STATE"
+  else
+    echo "$3" >> "$STUB_STATE"
+  fi
+fi
+exit 0
+STUB
+
+# Fake uname: only "-s" is faked, everything else goes to the real one.
+cat > "$STUB_DIR/uname" <<'STUB'
+#!/usr/bin/env bash
+if [ "${1:-}" = "-s" ]; then echo "$TEST_OS"; else exec "$REAL_UNAME" "$@"; fi
+STUB
+
+chmod +x "$STUB_DIR/spicetify" "$STUB_DIR/uname"
+export PATH="$STUB_DIR:$PATH"
+
+FAILED=0
+check() {
+  if eval "$2"; then
+    printf 'PASS  %s\n' "$1"
+  else
+    printf 'FAIL  %s\n' "$1"
+    FAILED=1
+  fi
+}
+
+run_cycle() {
+  export TEST_OS="$1"
+  local label="$2"
+  local work="$TMP/$TEST_OS"
+  export HOME="$work/home"
+  export STUB_LOG="$work/calls.log"
+  export STUB_STATE="$work/extensions.txt"
+  mkdir -p "$HOME/.config/spicetify"
+  : > "$STUB_LOG"
+  : > "$STUB_STATE"
+  local ext="$HOME/.config/spicetify/Extensions/lyricsColor.js"
+  local code
+
+  echo
+  echo "=== $label"
+
+  echo '--- install (first run)'
+  bash "$ROOT/scripts/install.sh" > "$work/install1.txt" 2>&1; code=$?
+  check 'installer exits with success' "[ $code -eq 0 ]"
+  check 'extension file is copied' "[ -f '$ext' ]"
+  check 'copied file matches the repository file' "cmp -s '$ext' '$ROOT/extension/lyricsColor.js'"
+  check 'a copy of the uninstaller is left next to the config' "cmp -s '$HOME/.config/spicetify/lyrics-color-uninstall.sh' '$ROOT/scripts/uninstall.sh'"
+  check 'extension is enabled in the config' "grep -q -x 'config extensions lyricsColor.js' '$STUB_LOG'"
+  check 'Spotify is patched with backup apply' "grep -q -x 'backup apply' '$STUB_LOG'"
+  check 'installer never calls restore' "! grep -q 'restore' '$STUB_LOG'"
+  if [ "$code" -ne 0 ]; then echo 'Installer output:'; cat "$work/install1.txt"; fi
+
+  echo '--- install (second run, already enabled)'
+  bash "$ROOT/scripts/install.sh" > "$work/install2.txt" 2>&1; code=$?
+  check 'second run exits with success' "[ $code -eq 0 ]"
+  check 'extension is not enabled twice' "[ \"\$(grep -c -x 'config extensions lyricsColor.js' '$STUB_LOG')\" = '1' ]"
+
+  echo '--- uninstall'
+  bash "$ROOT/scripts/uninstall.sh" > "$work/uninstall1.txt" 2>&1; code=$?
+  check 'uninstaller exits with success' "[ $code -eq 0 ]"
+  check 'extension is removed from the config' "grep -q -x 'config extensions lyricsColor.js-' '$STUB_LOG'"
+  check 'extension file is deleted' "[ ! -f '$ext' ]"
+  check 'the uninstaller copy is deleted' "[ ! -f '$HOME/.config/spicetify/lyrics-color-uninstall.sh' ]"
+  check 'uninstaller does not restore the whole Spicetify setup' "! grep -q 'restore' '$STUB_LOG'"
+
+  echo '--- uninstall again (nothing left)'
+  bash "$ROOT/scripts/uninstall.sh" > "$work/uninstall2.txt" 2>&1; code=$?
+  check 'second uninstall exits with success' "[ $code -eq 0 ]"
+
+  echo '--- install again after uninstall'
+  bash "$ROOT/scripts/install.sh" > "$work/install3.txt" 2>&1; code=$?
+  check 'reinstall exits with success' "[ $code -eq 0 ]"
+  check 'extension file is back' "[ -f '$ext' ]"
+}
+
+run_cycle Linux 'Simulated Linux'
+run_cycle Darwin 'Simulated macOS'
+
+echo
+echo '=== Unsupported system'
+export TEST_OS='SomethingElse' HOME="$TMP/other" STUB_LOG="$TMP/other.log" STUB_STATE="$TMP/other.txt"
+mkdir -p "$HOME"; : > "$STUB_LOG"; : > "$STUB_STATE"
+bash "$ROOT/scripts/install.sh" > "$TMP/other-out.txt" 2>&1; code=$?
+check 'installer refuses an unknown system' "[ $code -ne 0 ]"
+check 'and touches nothing' "[ ! -s '$STUB_LOG' ]"
+
+echo
+if [ "$FAILED" -ne 0 ]; then
+  echo 'Some checks FAILED.'
+  exit 1
+fi
+echo 'All checks passed.'

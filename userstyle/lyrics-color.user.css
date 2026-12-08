@@ -1,0 +1,24 @@
+/* ==UserStyle==
+@name           Spotify Lyrics Color
+@namespace      spotify-lyrics-color
+@version        1.0.0
+@description    Fixed colors for the Spotify web player lyrics view, instead of the album cover color.
+@license        MIT
+@var color lc-background "Background" #1e1e1e
+@var color lc-active "Current line" #ffffff
+@var color lc-inactive "Other lines" #858585
+==/UserStyle== */
+
+/* The colors above show up as pickers in Stylus: click the gear next to the style. */
+
+@-moz-document url-prefix("https://open.spotify.com") {
+  * {
+    --lyrics-color-background: var(--lc-background) !important;
+    --lyrics-color-active: var(--lc-active) !important;
+    --lyrics-color-inactive: var(--lc-inactive) !important;
+    /* Current Spotify versions draw sung lines with the "other lines" color. These
+       two follow it for versions that still read them. */
+    --lyrics-color-passed: var(--lc-inactive) !important;
+    --lyrics-color-messaging: var(--lc-inactive) !important;
+  }
+}

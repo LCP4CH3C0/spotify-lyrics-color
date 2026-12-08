@@ -1,0 +1,53 @@
+name: Bug report
+description: Something does not work as described
+labels: [bug]
+body:
+  - type: dropdown
+    id: setup
+    attributes:
+      label: Setup
+      options:
+        - Windows, Spotify from spotify.com
+        - Windows, Spotify from the Microsoft Store
+        - macOS, desktop app
+        - Linux, desktop app
+        - Web player with Stylus
+    validations:
+      required: true
+  - type: input
+    id: system
+    attributes:
+      label: System version
+      placeholder: Windows 11 24H2, macOS 15.1, Ubuntu 24.04 (apt)...
+    validations:
+      required: true
+  - type: input
+    id: spotify
+    attributes:
+      label: Spotify version
+      description: Profile menu > About Spotify
+    validations:
+      required: true
+  - type: input
+    id: spicetify
+    attributes:
+      label: Spicetify version
+      description: Output of "spicetify -v". Leave empty for the web player.
+  - type: input
+    id: version
+    attributes:
+      label: Lyrics Color version
+      description: Shown at the bottom of the panel
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened
+      description: What you did, what you expected and what you got. Screenshots help.
+    validations:
+      required: true
+  - type: textarea
+    id: output
+    attributes:
+      label: Installer output
+      description: If the installer failed, paste everything it printed.
+      render: text

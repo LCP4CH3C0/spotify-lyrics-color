@@ -1,0 +1,52 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  unix:
+    name: Installer simulation (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest]
+    steps:
+      - uses: actions/checkout@v4
+      - name: Shell syntax
+        run: |
+          bash -n scripts/install.sh
+          bash -n scripts/uninstall.sh
+          bash -n tests/install-sh.test.sh
+      - name: JavaScript syntax
+        run: |
+          node --check extension/lyricsColor.js
+      - name: Extension logic
+        run: node tests/extension.test.js
+      - name: Simulated install and uninstall cycle
+        run: bash tests/install-sh.test.sh
+
+  windows:
+    name: PowerShell syntax (windows-latest)
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Parse the PowerShell scripts
+        shell: pwsh
+        run: |
+          $failed = $false
+          foreach ($file in 'scripts/install.ps1', 'scripts/uninstall.ps1') {
+            $errors = $null
+            [void][System.Management.Automation.Language.Parser]::ParseFile((Resolve-Path $file), [ref]$null, [ref]$errors)
+            if ($errors.Count -gt 0) { $errors | ForEach-Object { Write-Host "$file : $($_.Message)" }; $failed = $true }
+          }
+          if ($failed) { exit 1 }
+      - name: Extension logic
+        run: node tests/extension.test.js
+      - name: Simulated install and uninstall cycle (Git Bash)
+        shell: bash
+        run: bash tests/install-sh.test.sh
