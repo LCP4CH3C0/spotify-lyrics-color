@@ -27,7 +27,7 @@ Spotify restarts with a droplet button in the bottom bar. That is all.
 
 **Why step 3?** Windows marks every file downloaded from the internet, and it does not run a marked script. On Windows 11 with Smart App Control turned on, a double-click only shows "Smart App Control blocked a file that may be unsafe", with no option to continue. Ticking "Unblock" removes the mark from this one file and changes nothing else in Windows. The file is about ten lines long, so you can open it in Notepad first and read what it does: it fetches the rest of the installer from this repository.
 
-![The Properties window of install.cmd, with the Unblock box ticked (Windows in Portuguese: "Desbloquear")](docs/images/unblock.png)
+![The bottom of the Properties window, with an arrow pointing at the Unblock box](docs/images/unblock.png)
 
 Prefer not to unblock a file? Use the one-command install under "Other ways to install" below: it saves no script to disk, so there is nothing for Windows to block.
 
