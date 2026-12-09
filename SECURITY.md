@@ -70,7 +70,7 @@ notepad install.ps1   # read it
 powershell -ExecutionPolicy Bypass -File .\install.ps1
 ```
 
-Or download the ZIP, read the files and run the installer from the folder. In that mode the installer uses the local extension file and downloads nothing from this repository.
+Or download the ZIP, read the files and run the installer from the folder. Windows does not run a script that carries the mark of a download, so unblock the ZIP first (right-click > Properties > Unblock) and unzip it after that. In that mode the installer uses the local extension file and downloads nothing from this repository.
 
 For the strictest option, skip the installer and follow "Manual install" in the README: three commands that you type yourself.
 

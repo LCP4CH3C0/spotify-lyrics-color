@@ -19,12 +19,17 @@ I started using Spotify to study English by reading lyrics along with the songs,
 ## Install on Windows
 
 1. Install Spotify from [spotify.com/download](https://www.spotify.com/download) (recommended) or from the [Microsoft Store](https://apps.microsoft.com/detail/9ncbcszsjrsb). Open it and log in at least once.
-2. [Download the project](https://github.com/LCP4CH3C0/spotify-lyrics-color/archive/refs/heads/main.zip) and unzip it, **or** [download only `install.cmd`](https://github.com/LCP4CH3C0/spotify-lyrics-color/releases/latest/download/install.cmd).
-3. Double-click `install.cmd`.
-
-If you download only `install.cmd`, your browser and Windows will warn about it, because it is a script from the internet: choose "Keep" in the browser, then "More info" > "Run anyway" in the Windows box. The file is about ten lines long and you can open it in Notepad first; it fetches the rest of the installer from this repository.
+2. [Download `install.cmd`](https://github.com/LCP4CH3C0/spotify-lyrics-color/releases/latest/download/install.cmd). If the browser asks, choose to keep the file.
+3. Unblock it: right-click the file > **Properties** > tick **Unblock** at the bottom of the General tab > **OK**.
+4. Double-click `install.cmd`. If it asks "Do you also want to install Spicetify Marketplace?", type `N` and press Enter (it is not needed; `Y` also works).
 
 Spotify restarts with a droplet button in the bottom bar. That is all.
+
+**Why step 3?** Windows marks every file downloaded from the internet, and it does not run a marked script. On Windows 11 with Smart App Control turned on, a double-click only shows "Smart App Control blocked a file that may be unsafe", with no option to continue. Ticking "Unblock" removes the mark from this one file and changes nothing else in Windows. The file is about ten lines long, so you can open it in Notepad first and read what it does: it fetches the rest of the installer from this repository.
+
+![The Properties window of install.cmd, with the Unblock box ticked (Windows in Portuguese: "Desbloquear")](docs/images/unblock.png)
+
+Prefer not to unblock a file? Use the one-command install under "Other ways to install" below: it saves no script to disk, so there is nothing for Windows to block.
 
 You do not need to know which Windows version of Spotify you have (spotify.com or Microsoft Store): the installer detects it. **After a Spotify update**, the droplet button disappears, because the update replaces the patched files. Run the installer again; your colors are kept.
 
@@ -41,7 +46,9 @@ Your current Spicetify theme and other extensions are not changed. To read a scr
 </details>
 
 <details>
-<summary>Other ways to install: one command, or by hand</summary>
+<summary>Other ways to install: one command, the whole project, or by hand</summary>
+
+**The whole project.** [Download the ZIP](https://github.com/LCP4CH3C0/spotify-lyrics-color/archive/refs/heads/main.zip), unblock the ZIP **before** unzipping it (Properties > Unblock, as in step 3), unzip it and double-click `install.cmd`. In this mode the installer uses the files in the folder and downloads nothing from this repository. If you unzip first, every file inside carries the mark and Windows blocks `install.cmd`.
 
 **One command.** The same installer without downloading the project. In a **normal** PowerShell window (not "Run as administrator"):
 
@@ -199,6 +206,7 @@ The panel logic and the macOS/Linux installer also have automated simulated test
 
 | Problem | Fix |
 |---|---|
+| "Smart App Control blocked a file that may be unsafe", or "Windows protected your PC" | The file still has the mark of a download. Right-click it > Properties > tick "Unblock" > OK, then run it again. For a ZIP, unblock the ZIP before unzipping. Or use the one-command install. |
 | `spicetify` is not recognized | Make sure the window is **not** elevated, then close and reopen PowerShell. Otherwise call `& "$env:LOCALAPPDATA\spicetify\spicetify.exe"` directly. |
 | `... is not a valid path` | Spicetify points at an old Spotify install. Run `spicetify config spotify_path "$env:APPDATA\Spotify" prefs_path "$env:APPDATA\Spotify\prefs"`. |
 | Store version opens without the extension | Open it through the "Spotify (Lyrics Color)" shortcut, or run `spicetify auto`. |
@@ -263,10 +271,11 @@ Eu comecei a usar o Spotify para estudar inglês lendo as letras junto com as m�
 **Como instalar no Windows**
 
 1. Instale o Spotify por [spotify.com/download](https://www.spotify.com/download) (recomendado) ou pela [Microsoft Store](https://apps.microsoft.com/detail/9ncbcszsjrsb). Abra e faça login pelo menos uma vez.
-2. [Baixe o projeto](https://github.com/LCP4CH3C0/spotify-lyrics-color/archive/refs/heads/main.zip) e descompacte, **ou** [baixe só o `install.cmd`](https://github.com/LCP4CH3C0/spotify-lyrics-color/releases/latest/download/install.cmd).
-3. Dê dois cliques em `install.cmd`.
+2. [Baixe o `install.cmd`](https://github.com/LCP4CH3C0/spotify-lyrics-color/releases/latest/download/install.cmd). Se o navegador perguntar, escolha manter o arquivo.
+3. Desbloqueie o arquivo: botão direito > **Propriedades** > marque **Desbloquear** no fim da aba Geral > **OK**.
+4. Dê dois cliques em `install.cmd`. Se ele perguntar "Do you also want to install Spicetify Marketplace?", digite `N` e aperte Enter (não é necessário; `Y` também funciona).
 
-Se baixar só o `install.cmd`, o navegador e o Windows vão avisar que é um script da internet: escolha "Manter" no navegador e depois "Mais informações" > "Executar assim mesmo" na caixa do Windows.
+O passo 3 é necessário porque o Windows marca todo arquivo baixado da internet e não executa um script marcado. No Windows 11 com o Controle de Aplicativo Inteligente ligado, aparece "O Controle de Aplicativo Inteligente bloqueou um arquivo que pode não ser seguro", sem opção de continuar. Marcar "Desbloquear" tira a marca só desse arquivo. Ele tem cerca de dez linhas, e você pode abri-lo no Bloco de Notas antes para ler o que faz.
 
 O Spotify reinicia com um botão de gota na barra de baixo.
 

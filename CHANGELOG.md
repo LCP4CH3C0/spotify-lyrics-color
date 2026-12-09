@@ -36,5 +36,6 @@ First public version.
 
 - Real-world testing so far covers only Windows, on one machine: the Microsoft Store version and the spotify.com version. See `docs/TESTING.md`.
 - The web player needs Stylus, a third-party browser extension, and has been tested only in Chrome. The colors are changed in the Stylus menu; there is no panel on the page. A dedicated browser extension is a possibility for later.
+- Windows does not run a script downloaded from the internet until it is unblocked (Properties > Unblock). With Smart App Control turned on there is no "run anyway" option. The one-command install is not affected. A signed installer would remove this step and is not planned for now.
 - A Spotify update removes the modification until the installer is run again.
 - The Microsoft Store version of Spotify must be opened through the "Spotify (Lyrics Color)" shortcut.
