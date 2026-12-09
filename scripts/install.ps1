@@ -60,8 +60,10 @@ function Install-LyricsColor {
         return $null
     }
 
+    $installedSpicetify = $false
     $spicetify = Find-Spicetify
     if (-not $spicetify) {
+        $installedSpicetify = $true
         Write-Step 'Spicetify not found. Running the official Spicetify installer...'
         try {
             Invoke-WebRequest -UseBasicParsing 'https://raw.githubusercontent.com/spicetify/cli/main/install.ps1' | Invoke-Expression
@@ -84,6 +86,12 @@ function Install-LyricsColor {
     $targetDir = Join-Path $configDir 'Extensions'
     New-Item -ItemType Directory -Force -Path $targetDir | Out-Null
     $target = Join-Path $targetDir $extensionFile
+
+    # Remember that Spicetify came with this installer. The uninstaller then offers to
+    # remove it too; a Spicetify that was here before is never removed.
+    if ($installedSpicetify) {
+        Set-Content -Path (Join-Path $configDir 'lyrics-color-installed-spicetify') -Value 'Spicetify was installed by the Lyrics Color installer.' -Encoding ASCII
+    }
 
     # Use the file next to this script when there is one; otherwise download it.
     $local = if ($PSScriptRoot) { Join-Path $PSScriptRoot "..\extension\$extensionFile" } else { $null }
@@ -118,15 +126,14 @@ function Install-LyricsColor {
     if (Test-Path $uninstallTarget) {
         try {
             # The launcher runs the copy, waits for a key so the result can be read, and
-            # deletes itself with its last line.
+            # deletes itself. It leaves this folder first and does all of it in one line,
+            # because the uninstaller may delete the folder the launcher is in.
             $launcher = Join-Path $configDir 'lyrics-color-uninstall.cmd'
             $launcherLines = @(
                 '@echo off',
                 'set LYRICS_COLOR_FROM_LAUNCHER=1',
-                'powershell -NoProfile -ExecutionPolicy Bypass -File "%~dp0lyrics-color-uninstall.ps1"',
-                'echo.',
-                'pause',
-                '(goto) 2>nul & del "%~f0"'
+                'cd /d "%TEMP%"',
+                'powershell -NoProfile -ExecutionPolicy Bypass -File "%~dp0lyrics-color-uninstall.ps1" & echo. & pause & (goto) 2>nul & del "%~f0" 2>nul'
             )
             Set-Content -Path $launcher -Value $launcherLines -Encoding ASCII
             $uninstallShell = New-Object -ComObject WScript.Shell

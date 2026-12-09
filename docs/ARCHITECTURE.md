@@ -166,7 +166,7 @@ Design choices worth knowing:
 - **Safe under `iex`.** The PowerShell script is wrapped in a function and never calls `exit`, so the one-command install cannot close your terminal window.
 - **Updates are a reinstall.** There is no updater. A new version is installed by running the installer again, which overwrites the extension file in place. Settings live in Spotify's local storage, outside that file, so they survive. The extension never checks for updates, because that would need a network request.
 - **The Store shortcut icon.** The shortcut needs an icon, and the Store app's folder name changes with every Spotify update. The installer builds one `.ico` in the Spicetify config folder from the logo images that ship with the installed app, one drawing per size. In those images the green circle touches the edges, which looks cut on a shortcut, so sizes from 32 pixels up are redrawn slightly smaller with a margin. The file name ends in a short fingerprint of the content, because Windows caches icons by path and would keep showing an old drawing; older icon files are deleted.
-- **Uninstall is narrow.** The uninstallers remove this extension only. They do not run `spicetify restore`, so other themes and extensions stay.
+- **Uninstall leaves nothing behind, without breaking other setups.** The uninstallers always remove this extension and its files. When the installer was the one that installed Spicetify, it leaves a marker file (`lyrics-color-installed-spicetify`), and the uninstaller then offers to run `spicetify restore` and delete Spicetify too. Without the marker, Spicetify was there before, so it is never touched and other themes and extensions stay.
 
 ## The web player path
 
@@ -190,7 +190,7 @@ userstyle/lyrics-color.user.css web player version for Stylus
 scripts/install.ps1             Windows installer
 scripts/install.sh              macOS and Linux installer
 scripts/uninstall.ps1, .sh      uninstallers
-install.cmd, uninstall.cmd      double-click wrappers for Windows
+install.cmd, uninstall.cmd      double-click wrappers for Windows (install.cmd also works alone: it fetches the script)
 tests/install-sh.test.sh        simulated install and uninstall cycle
 docs/TESTING.md                 test flows and results
 docs/ARCHITECTURE.md            this file

@@ -7,9 +7,9 @@ The whole project is small on purpose. The files that matter:
 | File | Size | What to look for |
 |---|---|---|
 | `extension/lyricsColor.js` | about 1040 lines | The code that runs inside Spotify |
-| `scripts/install.ps1` | about 310 lines | Windows installer |
-| `scripts/install.sh` | about 135 lines | macOS and Linux installer |
-| `scripts/uninstall.ps1`, `scripts/uninstall.sh` | about 80 and 45 lines | Uninstallers. The installer also leaves a copy next to the Spicetify config (`lyrics-color-uninstall.ps1` or `.sh`) and, on Windows, a launcher (`lyrics-color-uninstall.cmd`) with a Start menu entry "Uninstall Lyrics Color" |
+| `scripts/install.ps1` | about 315 lines | Windows installer |
+| `scripts/install.sh` | about 140 lines | macOS and Linux installer |
+| `scripts/uninstall.ps1`, `scripts/uninstall.sh` | about 150 and 90 lines | Uninstallers. The installer also leaves a copy next to the Spicetify config (`lyrics-color-uninstall.ps1` or `.sh`) and, on Windows, a launcher (`lyrics-color-uninstall.cmd`) with a Start menu entry "Uninstall Lyrics Color" |
 | `userstyle/lyrics-color.user.css` | about 20 lines | Web player version, CSS only |
 
 ## What the extension does
@@ -52,6 +52,7 @@ Files and settings it changes:
 | Spotify's interface files | patched by Spicetify, with a backup |
 | A copy of the uninstaller: `lyrics-color-uninstall.ps1` and its launcher `lyrics-color-uninstall.cmd` on Windows, `lyrics-color-uninstall.sh` on macOS and Linux | The Spicetify config folder |
 | The Start menu entry "Uninstall Lyrics Color" | Windows only |
+| A one-line marker file, `lyrics-color-installed-spicetify`, written only when this installer was the one that installed Spicetify | The Spicetify config folder |
 | Two shortcuts (desktop and Start menu) and their icon file, `lyrics-color-spotify-<fingerprint>.ico`, drawn from the logo of your installed Spotify into the Spicetify config folder | Windows Store version only |
 
 It does not change your Spicetify theme, other extensions, the registry, startup programs or system settings.
@@ -80,7 +81,8 @@ For the strictest option, skip the installer and follow "Manual install" in the 
 
 ## Undoing everything
 
-- Remove this extension only: use "Uninstall" in the panel and then the Start menu entry "Uninstall Lyrics Color", or run the uninstaller (`uninstall.cmd`, or `bash scripts/uninstall.sh`).
+- Remove this extension: use "Uninstall" in the panel and then the Start menu entry "Uninstall Lyrics Color", or run the uninstaller (`uninstall.cmd`, or `bash scripts/uninstall.sh`).
+- If this installer was the one that installed Spicetify, the uninstaller then asks whether to remove Spicetify too. With "yes" it runs `spicetify restore`, deletes the Spicetify config folder and program folder, and on Windows removes Spicetify from the user PATH. If you already had Spicetify, the uninstaller never asks and never touches it.
 - The extension never writes to your clipboard and never asks you to paste a command into a terminal.
 - Remove every Spicetify change: `spicetify restore`.
 - Reinstalling Spotify also brings back the original files.

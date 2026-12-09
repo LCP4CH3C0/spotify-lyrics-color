@@ -16,49 +16,20 @@ There is no setting to change it. Users have asked for one in the Spotify Commun
 
 I started using Spotify to study English by reading lyrics along with the songs, so this affected me daily. The Spotify desktop app is built on Chromium, which means its interface is HTML and CSS, and I took advantage of that to build this extension. This project is the result: a fix for a long-standing problem, and a documented case study of how the lyrics view is built.
 
-## Built on Spicetify
-
-[Spicetify](https://spicetify.app) is an open-source tool for customizing the Spotify desktop app in general: themes, extensions, whole new pages. It can do far more than this project does, and it is worth a look if you like to tinker.
-
-My problem was narrower: only the lyrics, and only so I could study. So this project uses Spicetify for one thing and automates the rest. The installer downloads Spicetify, sets up what is needed and adds the extension, so you do not have to learn the tool to get readable lyrics.
-
-## Features
-
-- **Three colors:** background, current line and other lines, each with a color picker and a hex field.
-- **Presets:** up to five, starting with Gray (the default), Black and White. Rename, recolor or delete any of them.
-- **Album colors as a preset:** save the colors Spotify took from the current cover, named after the album.
-- **On/off switch:** go back to Spotify's album colors at any time; your colors are kept.
-- **Instant:** every change shows on the lyrics as you make it and is saved on that device.
-- **Four languages:** English, Portuguese, Spanish and Chinese (Simplified), following the language Spotify is set to. After changing the language in Spotify's settings, restart Spotify: like the rest of the app, the panel only changes then.
-- **No network requests, no data collected.** Everything it does is documented: [architecture](docs/ARCHITECTURE.md), [what the code and the installer touch](SECURITY.md) and [how it is tested](docs/TESTING.md).
-
-The default is a dark grey background (`#1e1e1e`) with white text, the same colors as the VS Code editor I use for programming every day, chosen for long reading. Everything can be customized.
-
-## Supported platforms
-
-This project was built for **Windows, with the Spotify app installed from spotify.com**. That is the recommended setup: you install once and use Spotify the normal way.
-
-The three ways of using it on Windows have been tested: the app from spotify.com, the app from the Microsoft Store, and the web player. For macOS and Linux I built a version together with Claude, Anthropic's AI assistant, but I have not validated it yet: I have little experience with those systems, I do not own a Mac, and I have not set up a Linux machine for it.
-
-| Platform | Support | What to know |
-|---|---|---|
-| Windows, Spotify from [spotify.com](https://www.spotify.com/download) | **Recommended.** Tested. | Install and use Spotify as usual. |
-| Windows, Spotify from the Microsoft Store | Works well. Tested. | Spotify must be opened through the "Spotify (Lyrics Color)" shortcut the installer creates. [Details](#microsoft-store-version). |
-| Web player (`open.spotify.com`) | Works with a third-party browser extension. Tested in Chrome. | Colors only: no panel and no presets. [Details](#web-player). |
-| macOS and Linux | Version built with Claude, **not validated yet**. | [Details](#macos-and-linux). |
-| Phones and tablets | Not supported. | The mobile apps have no extension mechanism. Changing colors there would mean distributing a modified copy of the Spotify app, which this project will not do. |
-
-Not sure which Windows version of Spotify you have? You do not need to know. The installer is the same and detects it.
-
 ## Install on Windows
 
-1. Have Spotify installed, opened and logged in at least once.
-2. Download this project (green "Code" button > "Download ZIP") and unzip it.
+1. Install Spotify from [spotify.com/download](https://www.spotify.com/download) (recommended) or from the [Microsoft Store](https://apps.microsoft.com/detail/9ncbcszsjrsb). Open it and log in at least once.
+2. [Download the project](https://github.com/LCP4CH3C0/spotify-lyrics-color/archive/refs/heads/main.zip) and unzip it, **or** [download only `install.cmd`](https://github.com/LCP4CH3C0/spotify-lyrics-color/releases/latest/download/install.cmd).
 3. Double-click `install.cmd`.
+
+If you download only `install.cmd`, your browser and Windows will warn about it, because it is a script from the internet: choose "Keep" in the browser, then "More info" > "Run anyway" in the Windows box. The file is about ten lines long and you can open it in Notepad first; it fetches the rest of the installer from this repository.
 
 Spotify restarts with a droplet button in the bottom bar. That is all.
 
-The installer:
+You do not need to know which Windows version of Spotify you have (spotify.com or Microsoft Store): the installer detects it. **After a Spotify update**, the droplet button disappears, because the update replaces the patched files. Run the installer again; your colors are kept.
+
+<details>
+<summary>What the installer does</summary>
 
 1. installs [Spicetify](https://spicetify.app), the open-source tool that loads extensions into Spotify, if you do not have it (it may ask whether you also want the Spicetify Marketplace; either answer works);
 2. copies the extension and enables it;
@@ -67,25 +38,26 @@ The installer:
 
 Your current Spicetify theme and other extensions are not changed. To read a script before running it, see [SECURITY.md](SECURITY.md), which also lists every file and setting the installer changes.
 
-**After a Spotify update**, the droplet button disappears, because the update replaces the patched files. Run the installer again. Your colors are kept.
+</details>
 
-### One-command install
+<details>
+<summary>Other ways to install: one command, or by hand</summary>
 
-The same installer without downloading the project. In a **normal** PowerShell window (not "Run as administrator"):
+**One command.** The same installer without downloading the project. In a **normal** PowerShell window (not "Run as administrator"):
 
 ```powershell
 iwr -useb https://raw.githubusercontent.com/LCP4CH3C0/spotify-lyrics-color/main/scripts/install.ps1 | iex
 ```
 
-### Manual install
-
-If you already use Spicetify and prefer to do it by hand:
+**By hand.** If you already use Spicetify:
 
 ```powershell
 Copy-Item .\extension\lyricsColor.js "$env:APPDATA\spicetify\Extensions\"
 spicetify config extensions lyricsColor.js
 spicetify backup apply
 ```
+
+</details>
 
 ## Using the panel
 
@@ -105,6 +77,38 @@ Click the droplet button in the bottom bar, to the left of the lyrics button. If
 | "+ New" | Saves the colors now in the panel as a new preset, with a name of up to 50 characters. |
 | "Restore defaults" | Back to the first-install state. Asks for a second click. |
 | "Uninstall" | Erases your saved colors and tells you how to finish. |
+
+## Features
+
+- **Three colors:** background, current line and other lines, each with a color picker and a hex field.
+- **Presets:** up to five, starting with Gray (the default), Black and White. Rename, recolor or delete any of them.
+- **Album colors as a preset:** save the colors Spotify took from the current cover, named after the album.
+- **On/off switch:** go back to Spotify's album colors at any time; your colors are kept.
+- **Instant:** every change shows on the lyrics as you make it and is saved on that device.
+- **Four languages:** English, Portuguese, Spanish and Chinese (Simplified), following the language Spotify is set to. After changing the language in Spotify's settings, restart Spotify: like the rest of the app, the panel only changes then.
+- **No network requests, no data collected.** Everything it does is documented: [architecture](docs/ARCHITECTURE.md), [what the code and the installer touch](SECURITY.md) and [how it is tested](docs/TESTING.md).
+
+The default is a dark grey background (`#1e1e1e`) with white text, the same colors as the VS Code editor I use for programming every day, chosen for long reading. Everything can be customized.
+
+## Built on Spicetify
+
+[Spicetify](https://spicetify.app) is an open-source tool for customizing the Spotify desktop app in general: themes, extensions, whole new pages. It can do far more than this project does, and it is worth a look if you like to tinker.
+
+My problem was narrower: only the lyrics, and only so I could study. So this project uses Spicetify for one thing and automates the rest. The installer downloads Spicetify, sets up what is needed and adds the extension, so you do not have to learn the tool to get readable lyrics.
+
+## Supported platforms
+
+This project was built for **Windows, with the Spotify app installed from spotify.com**. That is the recommended setup: you install once and use Spotify the normal way.
+
+The three ways of using it on Windows have been tested: the app from spotify.com, the app from the Microsoft Store, and the web player. For macOS and Linux I built a version together with Claude, Anthropic's AI assistant, but I have not validated it yet: I have little experience with those systems, I do not own a Mac, and I have not set up a Linux machine for it.
+
+| Platform | Support | What to know |
+|---|---|---|
+| Windows, Spotify from [spotify.com](https://www.spotify.com/download) | **Recommended.** Tested. | Install and use Spotify as usual. |
+| Windows, Spotify from the Microsoft Store | Works well. Tested. | Spotify must be opened through the "Spotify (Lyrics Color)" shortcut the installer creates. [Details](#microsoft-store-version). |
+| Web player (`open.spotify.com`) | Works with a third-party browser extension. Tested in Chrome. | Colors only: no panel and no presets. [Details](#web-player). |
+| macOS and Linux | Version built with Claude, **not validated yet**. | [Details](#macos-and-linux). |
+| Phones and tablets | Not supported. | The mobile apps have no extension mechanism. Changing colors there would mean distributing a modified copy of the Spotify app, which this project will not do. |
 
 ## Microsoft Store version
 
@@ -144,7 +148,10 @@ On Windows: in the panel click "Uninstall" and confirm, close Spotify, then open
 
 From the project folder: double-click `uninstall.cmd` on Windows, or run `bash scripts/uninstall.sh` on macOS and Linux.
 
-The uninstaller disables the extension and deletes its files and shortcuts. The rest of your Spicetify setup stays. To undo Spicetify completely, run `spicetify restore`.
+The uninstaller disables the extension and deletes its files and shortcuts. What happens to Spicetify depends on who installed it:
+
+- **The Lyrics Color installer installed Spicetify:** the uninstaller asks whether to remove Spicetify too. With "yes" (the default), Spotify goes back to its original files and the Spicetify folders are deleted, so nothing is left on the computer.
+- **You already had Spicetify:** it is never touched. Your themes and other extensions stay. To undo Spicetify yourself, run `spicetify restore`.
 
 Your colors and presets are saved inside Spotify, where the uninstaller cannot reach. The "Uninstall" button in the panel erases them first; without it they come back if you install again.
 
@@ -181,8 +188,8 @@ The three Windows setups have been tested, on one Windows 11 machine with Spotif
 
 | Setup | Status |
 |---|---|
-| Windows, Spotify from spotify.com | Works: installer, normal Spotify icon, bottom bar button, panel, colors. Not yet run on a Windows user that never had Spicetify. |
-| Windows, Spotify from the Microsoft Store | Works: installer, shortcut, bottom bar button, panel, color changes, presets, the on/off switch. |
+| Windows, Spotify from spotify.com | Works: installer, normal Spotify icon, bottom bar button, panel, colors, uninstaller, full removal of Spicetify, and a new install that downloads Spicetify from scratch. |
+| Windows, Spotify from the Microsoft Store | Works: installer, shortcut, bottom bar button, panel, color changes, presets, the on/off switch, uninstaller. |
 | Web player with Stylus | Works in Chrome: installing the style from a link, the colors on the lyrics, changing them in Stylus, disabling the style, reloading the page. Other browsers not tested. |
 | macOS and Linux | Not run on a real machine. The installer passes the simulated tests. |
 
@@ -247,9 +254,25 @@ This project is not affiliated with or endorsed by Spotify. The desktop method r
 
 **Spotify Lyrics Color** deixa você escolher as cores da tela de letras do Spotify, em vez da cor que o Spotify tira da capa do álbum.
 
+**O problema**
+
 O Spotify pinta a tela da letra com a cor predominante da capa. Em algumas músicas isso vira um fundo muito brilhante, como vermelho neon ou rosa choque, com texto branco por cima, o que cansa a vista em poucas linhas. Não existe configuração para mudar isso, e os usuários pedem essa opção no fórum do Spotify desde 2020.
 
 Eu comecei a usar o Spotify para estudar inglês lendo as letras junto com as músicas, então esse problema me atrapalhava todo dia. O aplicativo do Spotify é construído sobre o Chromium, ou seja, a interface dele é HTML e CSS, e aproveitei isso para criar esta extensão de código aberto.
+
+**Como instalar no Windows**
+
+1. Instale o Spotify por [spotify.com/download](https://www.spotify.com/download) (recomendado) ou pela [Microsoft Store](https://apps.microsoft.com/detail/9ncbcszsjrsb). Abra e faça login pelo menos uma vez.
+2. [Baixe o projeto](https://github.com/LCP4CH3C0/spotify-lyrics-color/archive/refs/heads/main.zip) e descompacte, **ou** [baixe só o `install.cmd`](https://github.com/LCP4CH3C0/spotify-lyrics-color/releases/latest/download/install.cmd).
+3. Dê dois cliques em `install.cmd`.
+
+Se baixar só o `install.cmd`, o navegador e o Windows vão avisar que é um script da internet: escolha "Manter" no navegador e depois "Mais informações" > "Executar assim mesmo" na caixa do Windows.
+
+O Spotify reinicia com um botão de gota na barra de baixo.
+
+**Como usar**
+
+Clique no botão de gota para escolher o fundo, a linha atual e as outras linhas, salvar até cinco predefinições ou voltar para as cores do álbum. O painel aparece em português quando o Spotify está em português.
 
 O padrão é fundo cinza escuro com texto branco, as mesmas cores do editor do VS Code que uso para programar no dia a dia, mas tudo pode ser personalizado.
 
@@ -268,13 +291,5 @@ Os três cenários do Windows foram testados: Spotify de spotify.com, Spotify da
 - **Web player (`open.spotify.com`):** funciona com o Stylus, uma extensão de navegador feita por terceiros. Nesse caso só as cores mudam, sem o painel e sem predefinições. Uma extensão própria está nos planos.
 - **macOS e Linux:** criei uma versão junto com o Claude, mas ainda não validei: tenho pouca experiência com esses sistemas, não tenho Mac e não montei uma máquina Linux para isso. Se houver procura, eu valido.
 - **Celular e tablet:** não funciona.
-
-**Como instalar no Windows**
-
-1. Tenha o Spotify instalado, aberto e com login feito pelo menos uma vez.
-2. Baixe o projeto (botão verde "Code" > "Download ZIP") e descompacte.
-3. Dê dois cliques em `install.cmd`.
-
-O Spotify reinicia com um botão de gota na barra de baixo. Clique nele para escolher o fundo, a linha atual e as outras linhas, salvar até cinco predefinições ou voltar para as cores do álbum. O painel aparece em português quando o Spotify está em português.
 
 O restante deste README está em inglês.

@@ -1,12 +1,18 @@
 # Lyrics Color uninstaller for Windows.
 #
 # Disables the extension, re-applies and deletes its files: the extension, the icon,
-# the shortcuts, and this uninstaller's installed copy with its Start menu entry. The rest of your Spicetify
-# setup (themes, other extensions) stays as it is.
-# To undo Spicetify completely, run "spicetify restore" instead.
+# the shortcuts, and this uninstaller's installed copy with its Start menu entry.
+#
+# Spicetify itself:
+#   - if the Lyrics Color installer was the one that installed Spicetify, this asks
+#     whether to remove Spicetify too and put Spotify back to its original files, so
+#     that nothing is left on the computer;
+#   - if you already had Spicetify, it is never touched: your themes and other
+#     extensions stay as they are.
 
 function Uninstall-LyricsColor {
     $extensionFile = 'lyricsColor.js'
+    $markerName = 'lyrics-color-installed-spicetify'
 
     $identity = [Security.Principal.WindowsIdentity]::GetCurrent()
     $principal = New-Object Security.Principal.WindowsPrincipal($identity)
@@ -41,8 +47,8 @@ function Uninstall-LyricsColor {
     }
 
     $configFile = (& $spicetify -c | Select-Object -Last 1)
-    if ($configFile) {
-        $configDir = Split-Path -Parent $configFile.Trim()
+    $configDir = if ($configFile) { Split-Path -Parent $configFile.Trim() } else { $null }
+    if ($configDir) {
         $targets = @((Join-Path $configDir "Extensions\$extensionFile"), (Join-Path $configDir 'lyrics-color-uninstall.ps1'))
         # The icon file has a fingerprint in its name (see install.ps1).
         $targets += @(Get-ChildItem -Path $configDir -Filter 'lyrics-color-spotify*.ico' -ErrorAction SilentlyContinue | ForEach-Object { $_.FullName })
@@ -67,8 +73,8 @@ function Uninstall-LyricsColor {
     }
     # The launcher next to the config deletes itself when it was the one that started
     # this. When the uninstaller was started some other way, remove it here.
-    if ($configFile) {
-        $launcher = Join-Path (Split-Path -Parent $configFile.Trim()) 'lyrics-color-uninstall.cmd'
+    if ($configDir) {
+        $launcher = Join-Path $configDir 'lyrics-color-uninstall.cmd'
         if ((Test-Path $launcher) -and -not $env:LYRICS_COLOR_FROM_LAUNCHER) {
             Remove-Item -Force -Path $launcher -Confirm:$false
             Write-Host "Removed $launcher"
@@ -76,6 +82,65 @@ function Uninstall-LyricsColor {
     }
 
     Write-Host 'Lyrics Color removed.' -ForegroundColor Green
+
+    # Spicetify is removed only when the marker says our installer installed it.
+    $marker = if ($configDir) { Join-Path $configDir $markerName } else { $null }
+    if (-not $marker -or -not (Test-Path $marker)) {
+        Write-Host 'Spicetify was already on this computer before Lyrics Color, so it was left as it is.'
+        return
+    }
+
+    Write-Host ''
+    Write-Host 'Spicetify was installed by the Lyrics Color installer.'
+    # LYRICS_COLOR_REMOVE_SPICETIFY=yes or no answers the question in advance.
+    $answer = $env:LYRICS_COLOR_REMOVE_SPICETIFY
+    if (-not $answer) {
+        try {
+            $answer = Read-Host 'Remove Spicetify too and put Spotify back to its original files? [Y/n]'
+        } catch {
+            $answer = 'n'
+        }
+    }
+    if ($answer -and $answer.Trim() -match '^(n|no)$') {
+        Remove-Item -Force -Path $marker -Confirm:$false
+        Write-Host 'Spicetify was kept. To remove it later, run: spicetify restore'
+        return
+    }
+
+    & $spicetify restore
+    if ($LASTEXITCODE -ne 0) {
+        Write-Host 'Spicetify could not restore the original Spotify files. They may already be original (a Spotify update does that). If Spotify looks wrong, reinstall it.' -ForegroundColor Yellow
+    }
+
+    # Leave both folders before deleting them: a folder in use cannot be removed.
+    Set-Location $env:TEMP
+    $binDir = Split-Path -Parent $spicetify
+    $folders = @()
+    if ((Split-Path -Leaf $configDir) -eq 'spicetify') { $folders += $configDir }
+    if ((Split-Path -Leaf $binDir) -eq 'spicetify' -and $binDir.StartsWith($env:LOCALAPPDATA, [StringComparison]::OrdinalIgnoreCase)) { $folders += $binDir }
+    foreach ($folder in $folders) {
+        if (Test-Path $folder) {
+            try {
+                Remove-Item -Recurse -Force -Path $folder -Confirm:$false -ErrorAction Stop
+                Write-Host "Removed $folder"
+            } catch {
+                Write-Host "Could not remove $folder ($($_.Exception.Message)). Delete it by hand." -ForegroundColor Yellow
+            }
+        }
+    }
+
+    # The Spicetify installer added its folder to the user's PATH.
+    $userPath = [Environment]::GetEnvironmentVariable('Path', 'User')
+    if ($userPath) {
+        $kept = @($userPath -split ';' | Where-Object { $_ -and ($_.TrimEnd('\') -ne $binDir.TrimEnd('\')) })
+        $newPath = $kept -join ';'
+        if ($newPath -ne $userPath.TrimEnd(';')) {
+            [Environment]::SetEnvironmentVariable('Path', $newPath, 'User')
+            Write-Host 'Removed Spicetify from the PATH.'
+        }
+    }
+
+    Write-Host 'Spicetify removed. Spotify is back to its original state.' -ForegroundColor Green
 }
 
 $script:LyricsColorFailed = $false

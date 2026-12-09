@@ -59,8 +59,10 @@ find_spicetify() {
   fi
 }
 
+INSTALLED_SPICETIFY=0
 SPICETIFY="$(find_spicetify)"
 if [ -z "$SPICETIFY" ]; then
+  INSTALLED_SPICETIFY=1
   step 'Spicetify not found. Running the official Spicetify installer...'
   curl -fsSL https://raw.githubusercontent.com/spicetify/cli/main/install.sh | sh \
     || fail 'Could not install Spicetify. Install it by hand (https://spicetify.app/docs/getting-started) and run this again.'
@@ -78,6 +80,12 @@ fi
 TARGET_DIR="$CONFIG_DIR/Extensions"
 mkdir -p "$TARGET_DIR"
 TARGET="$TARGET_DIR/$EXTENSION_FILE"
+
+# Remember that Spicetify came with this installer. The uninstaller then offers to
+# remove it too; a Spicetify that was here before is never removed.
+if [ "$INSTALLED_SPICETIFY" = "1" ]; then
+  printf 'Spicetify was installed by the Lyrics Color installer.\n' > "$CONFIG_DIR/lyrics-color-installed-spicetify"
+fi
 
 # Use the file next to this script when there is one; otherwise download it.
 LOCAL=''

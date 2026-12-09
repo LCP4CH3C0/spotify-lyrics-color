@@ -109,6 +109,22 @@ run_cycle() {
   bash "$ROOT/scripts/install.sh" > "$work/install3.txt" 2>&1; code=$?
   check 'reinstall exits with success' "[ $code -eq 0 ]"
   check 'extension file is back' "[ -f '$ext' ]"
+
+  echo '--- Spicetify that came with the installer: kept when the answer is no'
+  local marker="$HOME/.config/spicetify/lyrics-color-installed-spicetify"
+  : > "$marker"
+  LYRICS_COLOR_REMOVE_SPICETIFY=no bash "$ROOT/scripts/uninstall.sh" > "$work/uninstall3.txt" 2>&1; code=$?
+  check 'uninstaller exits with success' "[ $code -eq 0 ]"
+  check 'Spotify is not restored' "! grep -q 'restore' '$STUB_LOG'"
+  check 'the Spicetify folder stays' "[ -d '$HOME/.config/spicetify' ]"
+
+  echo '--- Spicetify that came with the installer: removed when the answer is yes'
+  bash "$ROOT/scripts/install.sh" > "$work/install4.txt" 2>&1
+  : > "$marker"
+  LYRICS_COLOR_REMOVE_SPICETIFY=yes bash "$ROOT/scripts/uninstall.sh" > "$work/uninstall4.txt" 2>&1; code=$?
+  check 'uninstaller exits with success' "[ $code -eq 0 ]"
+  check 'Spotify is restored to its original files' "grep -q -x 'restore' '$STUB_LOG'"
+  check 'the Spicetify folder is deleted' "[ ! -d '$HOME/.config/spicetify' ]"
 }
 
 run_cycle Linux 'Simulated Linux'

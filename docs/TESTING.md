@@ -47,7 +47,9 @@ For each simulated system (Linux, then macOS) it runs this cycle and checks ever
 2. install again: nothing is enabled twice;
 3. uninstall: the extension is removed from the config and the file is deleted, and `spicetify restore` is **not** called;
 4. uninstall again: no error when nothing is left;
-5. install after uninstall: everything comes back.
+5. install after uninstall: everything comes back;
+6. uninstall with the "installed by this installer" marker and the answer "no": Spicetify is kept and `restore` is not called;
+7. the same with the answer "yes": `spicetify restore` is called and the Spicetify folder is deleted.
 
 It also checks that the installer refuses an unknown system without touching anything.
 
@@ -165,7 +167,8 @@ One line per test run. Add yours through a pull request.
 | Simulated installer, Linux and macOS | 2026-12-08 | run on Windows 11 with Git Bash | All checks passed | Simulation only, no real Spotify |
 | Simulated extension logic | 2026-12-08 | Node 22+, run on Windows 11 | All checks passed | Simulation only, no real Spotify |
 | A-Windows | 2026-12-08 | Spotify 1.3.12 (Store), Spicetify 2.46.7, Windows 11 | Pass | Several rounds on one machine. Confirmed in the real app: installer, shortcut, bottom bar button, panel in Portuguese, color changes on the current song, the switch returning to the album color for each song, saving and deleting presets. Found and fixed along the way: a leftover theme overriding the extension (the selector was made stronger), the "lines already sung" color that Spotify 1.3.12 no longer reads (removed from the panel), the panel closing when a preset was deleted, and opening the lyrics by address, which showed a broken page (now done through Spotify's own button). The newest panel (one list of presets, its own color picker, the uninstall box) was later used in the real app, and the uninstaller removed the extension, the shortcuts and the icon. Spanish and Chinese were not checked in the real app. |
-| C-Windows | 2026-12-08 | Spotify 1.3.12 (spotify.com), Spicetify 2.46.7, Windows 11 | Pass, one step not exercised | Same machine as A, after removing the Store app. The installer detected the spotify.com version and the panel and colors work from the normal Spotify icon. The uninstaller removed the extension and Spotify went back to the album colors. Spicetify was already installed, so the step where the installer installs Spicetify was not exercised. |
+| C-Windows | 2026-12-08 | Spotify 1.3.12 (spotify.com), Spicetify 2.46.7, Windows 11 | Pass | Same machine as A, after removing the Store app. The installer detected the spotify.com version and the panel and colors work from the normal Spotify icon. The uninstaller removed the extension and Spotify went back to the album colors. Spicetify was already installed in this round. |
+| C-Windows, full removal | 2026-12-09 | Spotify from spotify.com, Spicetify downloaded by the installer that day, Windows 11 | Pass | Same machine. Uninstalled through the Start menu entry and answered yes to removing Spicetify: Spotify went back to its original files and both Spicetify folders were deleted. Then `install.cmd` installed Spicetify from scratch and the panel came back. |
 | B-Windows | 2026-12-08 | Chrome with Stylus, Windows 11 | Pass | Stylus opened its install page from an address ending in `.user.css`, the lyrics took the colors, the Stylus pickers changed them, disabling the style brought the album color back, and the colors were still there after a reload. Firefox and other browsers not tested. |
 | B-macOS | | | Not tested yet | |
 | B-Linux | | | Not tested yet | |
