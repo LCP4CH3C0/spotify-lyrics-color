@@ -34,7 +34,7 @@ In order:
 
 1. Stops if it is run as Administrator (Windows) or root (macOS, Linux). It never asks for elevated rights and never uses `sudo`.
 2. Checks that Spotify is installed.
-3. If Spicetify is missing, downloads and runs the **official Spicetify installer** from `raw.githubusercontent.com/spicetify/cli`.
+3. If Spicetify is missing, downloads and runs the **official Spicetify installer** from `raw.githubusercontent.com/spicetify/cli`. On Windows it runs that script without its last part, which only asks whether to also install the Spicetify Marketplace; this project does not need it.
 4. Copies `lyricsColor.js` into the Spicetify `Extensions` folder. In one-command mode the file is downloaded from this repository on `raw.githubusercontent.com`.
    It also leaves a copy of the uninstaller next to the Spicetify config and, on Windows, a Start menu entry that runs it, so uninstalling does not need the project folder.
 5. Runs `spicetify config extensions lyricsColor.js`.
@@ -82,7 +82,7 @@ For the strictest option, skip the installer and follow "Manual install" in the 
 ## Undoing everything
 
 - Remove this extension: use "Uninstall" in the panel and then the Start menu entry "Uninstall Lyrics Color", or run the uninstaller (`uninstall-spotify-lyrics-color.cmd`, or `bash scripts/uninstall.sh`).
-- If this installer was the one that installed Spicetify, the uninstaller then asks whether to remove Spicetify too. With "yes" it runs `spicetify restore`, deletes the Spicetify config folder and program folder, and on Windows removes Spicetify from the user PATH. If you already had Spicetify, the uninstaller never asks and never touches it.
+- If this installer was the one that installed Spicetify, the uninstaller also removes Spicetify: it closes Spotify, runs `spicetify restore`, checks that the original files are back, and only then deletes the Spicetify config folder and program folder and, on Windows, removes Spicetify from the user PATH. It keeps Spicetify if the config shows a theme, a custom app or another extension, or if the restore fails. If you already had Spicetify, the uninstaller never touches it.
 - The extension never writes to your clipboard and never asks you to paste a command into a terminal.
 - Remove every Spicetify change: `spicetify restore`.
 - Reinstalling Spotify also brings back the original files.

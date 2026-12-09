@@ -21,7 +21,7 @@ I started using Spotify to study English by reading lyrics along with the songs,
 1. Install Spotify from [spotify.com/download](https://www.spotify.com/download) (recommended) or from the [Microsoft Store](https://apps.microsoft.com/detail/9ncbcszsjrsb). Open it and log in at least once.
 2. [Download `install-spotify-lyrics-color.cmd`](https://github.com/LCP4CH3C0/spotify-lyrics-color/releases/latest/download/install-spotify-lyrics-color.cmd). If the browser asks, choose to keep the file.
 3. Unblock it: right-click the file > **Properties** > tick **Unblock** at the bottom of the General tab > **OK**.
-4. Double-click `install-spotify-lyrics-color.cmd`. If it asks "Do you also want to install Spicetify Marketplace?", type `N` and press Enter (it is not needed; `Y` also works).
+4. Double-click `install-spotify-lyrics-color.cmd`.
 
 Spotify restarts with a droplet button in the bottom bar. That is all.
 
@@ -36,7 +36,7 @@ You do not need to know which Windows version of Spotify you have (spotify.com o
 <details>
 <summary>What the installer does</summary>
 
-1. installs [Spicetify](https://spicetify.app), the open-source tool that loads extensions into Spotify, if you do not have it (it may ask whether you also want the Spicetify Marketplace; either answer works);
+1. installs [Spicetify](https://spicetify.app), the open-source tool that loads extensions into Spotify, if you do not have it, without the optional Spicetify Marketplace;
 2. copies the extension and enables it;
 3. patches Spotify, which restarts once;
 4. on the Microsoft Store version, creates the "Spotify (Lyrics Color)" shortcut on the desktop and in the Start menu.
@@ -157,7 +157,7 @@ From the project folder: double-click `uninstall-spotify-lyrics-color.cmd` on Wi
 
 The uninstaller disables the extension and deletes its files and shortcuts. What happens to Spicetify depends on who installed it:
 
-- **The Lyrics Color installer installed Spicetify:** the uninstaller asks whether to remove Spicetify too. With "yes" (the default), Spotify goes back to its original files and the Spicetify folders are deleted, so nothing is left on the computer.
+- **The Lyrics Color installer installed Spicetify:** the uninstaller removes Spicetify too. Spotify is closed, goes back to its original files, and the Spicetify folders are deleted, so nothing is left on the computer. The exception: if you added a theme, a custom app or another extension to Spicetify in the meantime, Spicetify is kept.
 - **You already had Spicetify:** it is never touched. Your themes and other extensions stay. To undo Spicetify yourself, run `spicetify restore`.
 
 Your colors and presets are saved inside Spotify, where the uninstaller cannot reach. The "Uninstall" button in the panel erases them first; without it they come back if you install again.
@@ -273,7 +273,7 @@ Eu comecei a usar o Spotify para estudar inglês lendo as letras junto com as m�
 1. Instale o Spotify por [spotify.com/download](https://www.spotify.com/download) (recomendado) ou pela [Microsoft Store](https://apps.microsoft.com/detail/9ncbcszsjrsb). Abra e faça login pelo menos uma vez.
 2. [Baixe o `install-spotify-lyrics-color.cmd`](https://github.com/LCP4CH3C0/spotify-lyrics-color/releases/latest/download/install-spotify-lyrics-color.cmd). Se o navegador perguntar, escolha manter o arquivo.
 3. Desbloqueie o arquivo: botão direito > **Propriedades** > marque **Desbloquear** no fim da aba Geral > **OK**.
-4. Dê dois cliques em `install-spotify-lyrics-color.cmd`. Se ele perguntar "Do you also want to install Spicetify Marketplace?", digite `N` e aperte Enter (não é necessário; `Y` também funciona).
+4. Dê dois cliques em `install-spotify-lyrics-color.cmd`.
 
 O passo 3 é necessário porque o Windows marca todo arquivo baixado da internet e não executa um script marcado. No Windows 11 com o Controle de Aplicativo Inteligente ligado, aparece "O Controle de Aplicativo Inteligente bloqueou um arquivo que pode não ser seguro", sem opção de continuar. Marcar "Desbloquear" tira a marca só desse arquivo. Ele tem cerca de dez linhas, e você pode abri-lo no Bloco de Notas antes para ler o que faz.
 

@@ -25,7 +25,7 @@ First public version.
 - One-command and double-click installers for Windows, including the Microsoft Store version of Spotify (desktop and Start menu shortcut with the Spotify icon).
 - Installer and uninstaller for macOS and Linux.
 - The installers leave a copy of the uninstaller next to the Spicetify config, so uninstalling does not need the project folder.
-- When the installer was the one that installed Spicetify, the uninstaller offers to remove Spicetify too and put Spotify back to its original files. A Spicetify that was already there is never touched.
+- When the installer was the one that installed Spicetify, the uninstaller removes Spicetify too and puts Spotify back to its original files, unless a theme, a custom app or another extension was added to Spicetify in the meantime. A Spicetify that was already there is never touched.
 - `install-spotify-lyrics-color.cmd` and `uninstall-spotify-lyrics-color.cmd` wait for a key before closing, so the result can be read.
 - `install-spotify-lyrics-color.cmd` works as a single downloaded file: without the project folder next to it, it fetches the installer script from the repository.
 - Userstyle for the web player, with color pickers in Stylus.

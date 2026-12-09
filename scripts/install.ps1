@@ -60,13 +60,21 @@ function Install-LyricsColor {
         return $null
     }
 
-    $installedSpicetify = $false
+    # The Spicetify installer below runs in this same scope and has its own variables
+    # (one of them is called $installedSpicetify), so this name must stay unique.
+    $lyricsColorOwnsSpicetify = $false
     $spicetify = Find-Spicetify
     if (-not $spicetify) {
-        $installedSpicetify = $true
+        $lyricsColorOwnsSpicetify = $true
         Write-Step 'Spicetify not found. Running the official Spicetify installer...'
         try {
-            Invoke-WebRequest -UseBasicParsing 'https://raw.githubusercontent.com/spicetify/cli/main/install.ps1' | Invoke-Expression
+            $spicetifyScript = [string](Invoke-WebRequest -UseBasicParsing 'https://raw.githubusercontent.com/spicetify/cli/main/install.ps1').Content
+            # The official script ends by asking whether to also install the Spicetify
+            # Marketplace, which this project does not need. Run it without that last
+            # part. If the script changes and the part is not found, run all of it.
+            $marketplacePart = $spicetifyScript.IndexOf('#region Marketplace')
+            if ($marketplacePart -gt 0) { $spicetifyScript = $spicetifyScript.Substring(0, $marketplacePart) }
+            Invoke-Expression $spicetifyScript
         } catch {
             Write-Fail "Could not install Spicetify: $($_.Exception.Message)"
             Write-Fail 'Install it by hand (https://spicetify.app/docs/getting-started) and run this again.'
@@ -89,7 +97,7 @@ function Install-LyricsColor {
 
     # Remember that Spicetify came with this installer. The uninstaller then offers to
     # remove it too; a Spicetify that was here before is never removed.
-    if ($installedSpicetify) {
+    if ($lyricsColorOwnsSpicetify) {
         Set-Content -Path (Join-Path $configDir 'lyrics-color-installed-spicetify') -Value 'Spicetify was installed by the Lyrics Color installer.' -Encoding ASCII
     }
 
@@ -170,7 +178,9 @@ function Install-LyricsColor {
         & $spicetify apply
     }
     if ($LASTEXITCODE -ne 0) {
-        Write-Fail 'Apply failed. Try: spicetify restore backup apply'
+        Write-Fail 'Spicetify could not patch Spotify.'
+        Write-Fail 'If the lines above say that Spotify cannot be backed up, Spotify still has files changed by an older Spicetify: reinstall Spotify from https://www.spotify.com/download (your login is kept) and run this again.'
+        Write-Fail 'Otherwise try: spicetify restore backup apply'
         return
     }
 

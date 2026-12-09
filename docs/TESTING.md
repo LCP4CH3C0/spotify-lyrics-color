@@ -48,8 +48,9 @@ For each simulated system (Linux, then macOS) it runs this cycle and checks ever
 3. uninstall: the extension is removed from the config and the file is deleted, and `spicetify restore` is **not** called;
 4. uninstall again: no error when nothing is left;
 5. install after uninstall: everything comes back;
-6. uninstall with the "installed by this installer" marker and the answer "no": Spicetify is kept and `restore` is not called;
-7. the same with the answer "yes": `spicetify restore` is called and the Spicetify folder is deleted.
+6. uninstall with the "installed by this installer" marker and `LYRICS_COLOR_REMOVE_SPICETIFY=no`: Spicetify is kept and `restore` is not called;
+7. the same marker with a theme in the Spicetify config: Spicetify is kept;
+8. the same marker and nothing else in the config: `spicetify restore` is called and the Spicetify folder is deleted, with no question asked.
 
 It also checks that the installer refuses an unknown system without touching anything.
 
@@ -172,6 +173,7 @@ One line per test run. Add yours through a pull request.
 | C-Windows, single downloaded `install-spotify-lyrics-color.cmd` | 2026-12-09 | Spotify from spotify.com, Spicetify 2.46.7 downloaded by the installer, Windows 11 with Smart App Control on | Pass, after unblocking | `install-spotify-lyrics-color.cmd` downloaded from the release page, with no project folder. A double-click was blocked by Smart App Control with no option to continue; the same happened with `install-spotify-lyrics-color.cmd` from the extracted ZIP. After Properties > Unblock on the single file, it ran, installed Spicetify from scratch and the droplet button appeared. Unblocking the ZIP before extracting was not tried. |
 | C-Windows, one-command install | 2026-12-09 | Same machine | Pass | The one-line PowerShell command from the README, against the public repository. |
 | B-Windows, public link | 2026-12-09 | Chrome with Stylus, Windows 11 | Pass | The `.user.css` link in the README opened the Stylus install page from the public repository. |
+| C-Windows, full removal without a question | 2026-12-09 | Spotify from spotify.com, Spicetify 2.46.7 installed by the installer, Windows 11 | Pass | Run from the project folder. The installer installed Spicetify without the Marketplace question and wrote the marker by itself. The uninstaller, started from the Start menu with Spotify open, closed Spotify, restored the original files and deleted Spicetify with no question. Found and fixed on the way: the marker was never written, because the official Spicetify script reuses a variable name; and an earlier uninstaller deleted Spicetify even when the restore had failed with Spotify open, which left Spotify needing a reinstall. |
 | B-Windows | 2026-12-08 | Chrome with Stylus, Windows 11 | Pass | Stylus opened its install page from an address ending in `.user.css`, the lyrics took the colors, the Stylus pickers changed them, disabling the style brought the album color back, and the colors were still there after a reload. Firefox and other browsers not tested. |
 | B-macOS | | | Not tested yet | |
 | B-Linux | | | Not tested yet | |
