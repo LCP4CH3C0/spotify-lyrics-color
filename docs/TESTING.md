@@ -104,25 +104,25 @@ Run these after installing. Pick a song whose cover gives a strong color, such a
 
 ### A-Windows: Microsoft Store version
 
-1. **Clean.** Double-click `uninstall.cmd`. Close Spotify.
-2. **Install.** Double-click `install.cmd`, or paste the one-line command from the README in a normal PowerShell window.
+1. **Clean.** Double-click `uninstall-spotify-lyrics-color.cmd`. Close Spotify.
+2. **Install.** Double-click `install-spotify-lyrics-color.cmd`, or paste the one-line command from the README in a normal PowerShell window.
    - Expected: the installer says "Microsoft Store version detected", finishes with "Done", creates the shortcut "Spotify (Lyrics Color)" on the desktop and in the Start menu, and opens Spotify.
 3. **Check.** Run the checklist. Open Spotify only through the shortcut.
 4. **Store-specific checks.**
    - Close Spotify and open it through the shortcut again: the panel is still there.
    - Open Spotify through the Start menu instead: the panel is **not** there. This is the known Store limit, not a failure.
-5. **Uninstall.** Double-click `uninstall.cmd`.
+5. **Uninstall.** Double-click `uninstall-spotify-lyrics-color.cmd`.
    - Expected: "Lyrics Color removed", both shortcuts are gone.
 6. **Check.** Open Spotify: no "Lyrics Color" item in the menu, lyrics use the album color again.
 
 ### C-Windows: version from spotify.com
 
 1. **Prepare.** If you have the Store version, remove it (Settings > Apps > Spotify > Uninstall), install Spotify from https://www.spotify.com/download, open it, log in and close it.
-2. **Clean.** Double-click `uninstall.cmd`.
-3. **Install.** Double-click `install.cmd`, or use the one-line command.
+2. **Clean.** Double-click `uninstall-spotify-lyrics-color.cmd`.
+3. **Install.** Double-click `install-spotify-lyrics-color.cmd`, or use the one-line command.
    - Expected: no Store warning, no "Spotify (Lyrics Color)" shortcut (one left from an earlier Store install is removed), ends with "Done".
 4. **Check.** Open Spotify from the Start menu and run the checklist.
-5. **Uninstall.** Double-click `uninstall.cmd`.
+5. **Uninstall.** Double-click `uninstall-spotify-lyrics-color.cmd`.
 6. **Check.** No "Lyrics Color" item, album colors are back.
 7. **Fresh machine check, if you can.** Repeat steps 3 and 4 on a Windows user that never had Spicetify, to test the part where the installer installs Spicetify.
 
@@ -168,8 +168,8 @@ One line per test run. Add yours through a pull request.
 | Simulated extension logic | 2026-12-08 | Node 22+, run on Windows 11 | All checks passed | Simulation only, no real Spotify |
 | A-Windows | 2026-12-08 | Spotify 1.3.12 (Store), Spicetify 2.46.7, Windows 11 | Pass | Several rounds on one machine. Confirmed in the real app: installer, shortcut, bottom bar button, panel in Portuguese, color changes on the current song, the switch returning to the album color for each song, saving and deleting presets. Found and fixed along the way: a leftover theme overriding the extension (the selector was made stronger), the "lines already sung" color that Spotify 1.3.12 no longer reads (removed from the panel), the panel closing when a preset was deleted, and opening the lyrics by address, which showed a broken page (now done through Spotify's own button). The newest panel (one list of presets, its own color picker, the uninstall box) was later used in the real app, and the uninstaller removed the extension, the shortcuts and the icon. Spanish and Chinese were not checked in the real app. |
 | C-Windows | 2026-12-08 | Spotify 1.3.12 (spotify.com), Spicetify 2.46.7, Windows 11 | Pass | Same machine as A, after removing the Store app. The installer detected the spotify.com version and the panel and colors work from the normal Spotify icon. The uninstaller removed the extension and Spotify went back to the album colors. Spicetify was already installed in this round. |
-| C-Windows, full removal | 2026-12-09 | Spotify from spotify.com, Spicetify downloaded by the installer that day, Windows 11 | Pass | Same machine. Uninstalled through the Start menu entry and answered yes to removing Spicetify: Spotify went back to its original files and both Spicetify folders were deleted. Then `install.cmd` installed Spicetify from scratch and the panel came back. |
-| C-Windows, single downloaded `install.cmd` | 2026-12-09 | Spotify from spotify.com, Spicetify 2.46.7 downloaded by the installer, Windows 11 with Smart App Control on | Pass, after unblocking | `install.cmd` downloaded from the release page, with no project folder. A double-click was blocked by Smart App Control with no option to continue; the same happened with `install.cmd` from the extracted ZIP. After Properties > Unblock on the single file, it ran, installed Spicetify from scratch and the droplet button appeared. Unblocking the ZIP before extracting was not tried. |
+| C-Windows, full removal | 2026-12-09 | Spotify from spotify.com, Spicetify downloaded by the installer that day, Windows 11 | Pass | Same machine. Uninstalled through the Start menu entry and answered yes to removing Spicetify: Spotify went back to its original files and both Spicetify folders were deleted. Then `install-spotify-lyrics-color.cmd` installed Spicetify from scratch and the panel came back. |
+| C-Windows, single downloaded `install-spotify-lyrics-color.cmd` | 2026-12-09 | Spotify from spotify.com, Spicetify 2.46.7 downloaded by the installer, Windows 11 with Smart App Control on | Pass, after unblocking | `install-spotify-lyrics-color.cmd` downloaded from the release page, with no project folder. A double-click was blocked by Smart App Control with no option to continue; the same happened with `install-spotify-lyrics-color.cmd` from the extracted ZIP. After Properties > Unblock on the single file, it ran, installed Spicetify from scratch and the droplet button appeared. Unblocking the ZIP before extracting was not tried. |
 | C-Windows, one-command install | 2026-12-09 | Same machine | Pass | The one-line PowerShell command from the README, against the public repository. |
 | B-Windows, public link | 2026-12-09 | Chrome with Stylus, Windows 11 | Pass | The `.user.css` link in the README opened the Stylus install page from the public repository. |
 | B-Windows | 2026-12-08 | Chrome with Stylus, Windows 11 | Pass | Stylus opened its install page from an address ending in `.user.css`, the lyrics took the colors, the Stylus pickers changed them, disabling the style brought the album color back, and the colors were still there after a reload. Firefox and other browsers not tested. |

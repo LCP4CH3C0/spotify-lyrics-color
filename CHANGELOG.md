@@ -26,8 +26,8 @@ First public version.
 - Installer and uninstaller for macOS and Linux.
 - The installers leave a copy of the uninstaller next to the Spicetify config, so uninstalling does not need the project folder.
 - When the installer was the one that installed Spicetify, the uninstaller offers to remove Spicetify too and put Spotify back to its original files. A Spicetify that was already there is never touched.
-- `install.cmd` and `uninstall.cmd` wait for a key before closing, so the result can be read.
-- `install.cmd` works as a single downloaded file: without the project folder next to it, it fetches the installer script from the repository.
+- `install-spotify-lyrics-color.cmd` and `uninstall-spotify-lyrics-color.cmd` wait for a key before closing, so the result can be read.
+- `install-spotify-lyrics-color.cmd` works as a single downloaded file: without the project folder next to it, it fetches the installer script from the repository.
 - Userstyle for the web player, with color pickers in Stylus.
 - Simulated tests for the panel logic and for the macOS and Linux installer, run in CI.
 - Documentation: architecture, security and transparency, test flows.

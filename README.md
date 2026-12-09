@@ -19,9 +19,9 @@ I started using Spotify to study English by reading lyrics along with the songs,
 ## Install on Windows
 
 1. Install Spotify from [spotify.com/download](https://www.spotify.com/download) (recommended) or from the [Microsoft Store](https://apps.microsoft.com/detail/9ncbcszsjrsb). Open it and log in at least once.
-2. [Download `install.cmd`](https://github.com/LCP4CH3C0/spotify-lyrics-color/releases/latest/download/install.cmd). If the browser asks, choose to keep the file.
+2. [Download `install-spotify-lyrics-color.cmd`](https://github.com/LCP4CH3C0/spotify-lyrics-color/releases/latest/download/install-spotify-lyrics-color.cmd). If the browser asks, choose to keep the file.
 3. Unblock it: right-click the file > **Properties** > tick **Unblock** at the bottom of the General tab > **OK**.
-4. Double-click `install.cmd`. If it asks "Do you also want to install Spicetify Marketplace?", type `N` and press Enter (it is not needed; `Y` also works).
+4. Double-click `install-spotify-lyrics-color.cmd`. If it asks "Do you also want to install Spicetify Marketplace?", type `N` and press Enter (it is not needed; `Y` also works).
 
 Spotify restarts with a droplet button in the bottom bar. That is all.
 
@@ -48,7 +48,7 @@ Your current Spicetify theme and other extensions are not changed. To read a scr
 <details>
 <summary>Other ways to install: one command, the whole project, or by hand</summary>
 
-**The whole project.** [Download the ZIP](https://github.com/LCP4CH3C0/spotify-lyrics-color/archive/refs/heads/main.zip), unblock the ZIP **before** unzipping it (Properties > Unblock, as in step 3), unzip it and double-click `install.cmd`. In this mode the installer uses the files in the folder and downloads nothing from this repository. If you unzip first, every file inside carries the mark and Windows blocks `install.cmd`.
+**The whole project.** [Download the ZIP](https://github.com/LCP4CH3C0/spotify-lyrics-color/archive/refs/heads/main.zip), unblock the ZIP **before** unzipping it (Properties > Unblock, as in step 3), unzip it and double-click `install-spotify-lyrics-color.cmd`. In this mode the installer uses the files in the folder and downloads nothing from this repository. If you unzip first, every file inside carries the mark and Windows blocks `install-spotify-lyrics-color.cmd`.
 
 **One command.** The same installer without downloading the project. In a **normal** PowerShell window (not "Run as administrator"):
 
@@ -153,7 +153,7 @@ On Linux, Spotify installed as a Snap cannot be modified by Spicetify. Use the a
 
 On Windows: in the panel click "Uninstall" and confirm, close Spotify, then open the Start menu and choose **"Uninstall Lyrics Color"**. This works even if you deleted the project folder.
 
-From the project folder: double-click `uninstall.cmd` on Windows, or run `bash scripts/uninstall.sh` on macOS and Linux.
+From the project folder: double-click `uninstall-spotify-lyrics-color.cmd` on Windows, or run `bash scripts/uninstall.sh` on macOS and Linux.
 
 The uninstaller disables the extension and deletes its files and shortcuts. What happens to Spicetify depends on who installed it:
 
@@ -271,9 +271,9 @@ Eu comecei a usar o Spotify para estudar inglês lendo as letras junto com as m�
 **Como instalar no Windows**
 
 1. Instale o Spotify por [spotify.com/download](https://www.spotify.com/download) (recomendado) ou pela [Microsoft Store](https://apps.microsoft.com/detail/9ncbcszsjrsb). Abra e faça login pelo menos uma vez.
-2. [Baixe o `install.cmd`](https://github.com/LCP4CH3C0/spotify-lyrics-color/releases/latest/download/install.cmd). Se o navegador perguntar, escolha manter o arquivo.
+2. [Baixe o `install-spotify-lyrics-color.cmd`](https://github.com/LCP4CH3C0/spotify-lyrics-color/releases/latest/download/install-spotify-lyrics-color.cmd). Se o navegador perguntar, escolha manter o arquivo.
 3. Desbloqueie o arquivo: botão direito > **Propriedades** > marque **Desbloquear** no fim da aba Geral > **OK**.
-4. Dê dois cliques em `install.cmd`. Se ele perguntar "Do you also want to install Spicetify Marketplace?", digite `N` e aperte Enter (não é necessário; `Y` também funciona).
+4. Dê dois cliques em `install-spotify-lyrics-color.cmd`. Se ele perguntar "Do you also want to install Spicetify Marketplace?", digite `N` e aperte Enter (não é necessário; `Y` também funciona).
 
 O passo 3 é necessário porque o Windows marca todo arquivo baixado da internet e não executa um script marcado. No Windows 11 com o Controle de Aplicativo Inteligente ligado, aparece "O Controle de Aplicativo Inteligente bloqueou um arquivo que pode não ser seguro", sem opção de continuar. Marcar "Desbloquear" tira a marca só desse arquivo. Ele tem cerca de dez linhas, e você pode abri-lo no Bloco de Notas antes para ler o que faz.
 

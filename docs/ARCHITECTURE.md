@@ -190,7 +190,7 @@ userstyle/lyrics-color.user.css web player version for Stylus
 scripts/install.ps1             Windows installer
 scripts/install.sh              macOS and Linux installer
 scripts/uninstall.ps1, .sh      uninstallers
-install.cmd, uninstall.cmd      double-click wrappers for Windows (install.cmd also works alone: it fetches the script)
+install-spotify-lyrics-color.cmd, uninstall-spotify-lyrics-color.cmd      double-click wrappers for Windows (install-spotify-lyrics-color.cmd also works alone: it fetches the script)
 tests/install-sh.test.sh        simulated install and uninstall cycle
 docs/TESTING.md                 test flows and results
 docs/ARCHITECTURE.md            this file

@@ -1,7 +1,7 @@
 # Lyrics Color installer for Windows.
 #
 # Works in two ways:
-#   1. From a clone or ZIP of the repository:   .\scripts\install.ps1   (or double-click install.cmd)
+#   1. From a clone or ZIP of the repository:   .\scripts\install.ps1   (or double-click install-spotify-lyrics-color.cmd)
 #   2. Straight from GitHub, nothing to download by hand:
 #        iwr -useb https://raw.githubusercontent.com/LCP4CH3C0/spotify-lyrics-color/main/scripts/install.ps1 | iex
 #

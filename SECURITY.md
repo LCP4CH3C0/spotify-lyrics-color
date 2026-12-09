@@ -81,7 +81,7 @@ For the strictest option, skip the installer and follow "Manual install" in the 
 
 ## Undoing everything
 
-- Remove this extension: use "Uninstall" in the panel and then the Start menu entry "Uninstall Lyrics Color", or run the uninstaller (`uninstall.cmd`, or `bash scripts/uninstall.sh`).
+- Remove this extension: use "Uninstall" in the panel and then the Start menu entry "Uninstall Lyrics Color", or run the uninstaller (`uninstall-spotify-lyrics-color.cmd`, or `bash scripts/uninstall.sh`).
 - If this installer was the one that installed Spicetify, the uninstaller then asks whether to remove Spicetify too. With "yes" it runs `spicetify restore`, deletes the Spicetify config folder and program folder, and on Windows removes Spicetify from the user PATH. If you already had Spicetify, the uninstaller never asks and never touches it.
 - The extension never writes to your clipboard and never asks you to paste a command into a terminal.
 - Remove every Spicetify change: `spicetify restore`.
