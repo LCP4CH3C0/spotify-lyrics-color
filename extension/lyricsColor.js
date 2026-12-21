@@ -306,9 +306,21 @@
   // that sets the same variables with "* { ... !important }" is loaded later in the
   // page and would otherwise win, leaving the panel with no visible effect.
   //
+  // The button in the bottom bar, once it is there. While the custom colors are on, it is
+  // shown the way Spotify shows its own buttons that are on: green, with a dot under it.
+  let barButton = null;
+  function markButton(on) {
+    try {
+      if (barButton) barButton.active = !!on;
+    } catch (err) {
+      console.warn('[Lyrics Color] could not mark the bottom bar button', err);
+    }
+  }
+
   // "passed" and "messaging" follow the "other lines" color, for Spotify versions
   // that still read them.
   function render(settings) {
+    markButton(settings.enabled);
     let style = document.getElementById(STYLE_ID);
     if (!style) {
       style = document.createElement('style');
@@ -1026,7 +1038,8 @@
     '</svg>';
   if (S.Playbar && typeof S.Playbar.Button === 'function') {
     try {
-      const barButton = new S.Playbar.Button(t('title'), DROPLET_ICON, openPanel, false, false);
+      barButton = new S.Playbar.Button(t('title'), DROPLET_ICON, openPanel, false, false);
+      markButton(settings.enabled);
       // Spicetify puts the icon in a plain inline span. Left like that, the icon sits
       // on the text baseline: a little lower than the neighbouring icons, in a taller
       // box that also pushes the tooltip out of line. Centering it fixes both.

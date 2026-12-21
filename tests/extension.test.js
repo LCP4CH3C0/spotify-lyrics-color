@@ -86,7 +86,7 @@ function boot({ locale, stored, playbar = true, lyricsButton = 'closed', album =
     Platform: { ClipboardAPI: clipboard },
     Player: { data: { item: album ? { album: { name: album.name } } : {} } },
   };
-  if (playbar) Spicetify.Playbar = { Button: class { constructor(label, _icon, onClick) { state.bar = { label, onClick }; } } };
+  if (playbar) Spicetify.Playbar = { Button: class { constructor(label, _icon, onClick) { this.label = label; this.onClick = onClick; this.active = false; state.bar = this; } } };
 
   const sandbox = {
     window: { Spicetify },
@@ -147,6 +147,8 @@ check('writes the default background on start', app.css().includes('--lyrics-col
 check('uses the stronger selector', app.css().startsWith(':root:root, :root:root *'));
 check('registers the menu item', app.state.menu && app.state.menu.label === 'Lyrics Color');
 check('registers the bottom bar button', app.state.bar && app.state.bar.label === 'Lyrics Color');
+check('the bottom bar button is marked as on while the custom colors are on', app.state.bar.active === true);
+check('the bottom bar button is not marked when the custom colors start off', boot({ locale: 'en', stored: { enabled: false } }).state.bar.active === false);
 
 let panel = app.open();
 check('opening the panel with the lyrics closed presses Spotify\'s lyrics button once', app.state.lyricsClicks === 1);
