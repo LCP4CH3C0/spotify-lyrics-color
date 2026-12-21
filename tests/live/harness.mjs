@@ -55,7 +55,9 @@ function pageHelpers() {
             }
             return null;
         },
-        lineColors() { return [...new Set(this.lines().map((l) => getComputedStyle(l).color))]; },
+        // Colors of the lines on screen (lines far off screen may not have finished fading).
+        lineColors() { return [...new Set(this.visibleLines().map((l) => getComputedStyle(l).color))]; },
+        allLineColors() { return [...new Set(this.lines().map((l) => getComputedStyle(l).color))]; },
         // What Spotify knows about a line (its text and start time), from its React props.
         props(node) {
             const key = Object.keys(node).find((k) => k.startsWith('__reactFiber$'));
@@ -101,7 +103,7 @@ export async function runLive(sections) {
 
     async function waitReady() {
         for (let i = 0; i < 60; i += 1) {
-            const ready = await page.evaluate('!!(window.Spicetify && Spicetify.Player && Spicetify.LocalStorage && document.querySelector(\'[data-testid="lyrics-button"]\'))').catch(() => false);
+            const ready = await page.evaluate('!!(window.Spicetify && Spicetify.Player && Spicetify.LocalStorage && Spicetify.Platform && Spicetify.Platform.PlayerAPI && document.querySelector(\'[data-testid="lyrics-button"]\'))').catch(() => false);
             if (ready) { await wait(2000); return; } // let the extensions start
             await wait(500);
         }

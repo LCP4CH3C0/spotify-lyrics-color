@@ -31,9 +31,17 @@ export default {
                 if (b) b.click();
                 return !!b;
             }, preset.name);
-            await wait(1200);
-            const seen = await js(() => ({ background: window.__live.background(), colors: window.__live.lineColors() }));
+            // Spotify fades the colors: wait up to 6 seconds for them to settle.
             const want = await js((p) => ({ background: window.__live.rgb(p.background), active: window.__live.rgb(p.active), inactive: window.__live.rgb(p.inactive) }), preset);
+            const seen = await js(async (w) => {
+                let now = null;
+                for (let i = 0; i < 30; i += 1) {
+                    await new Promise((r) => setTimeout(r, 200));
+                    now = { background: window.__live.background(), colors: window.__live.lineColors() };
+                    if (now.background === w.background && now.colors.every((c) => c === w.active || c === w.inactive)) break;
+                }
+                return now;
+            }, want);
             const okColors = seen.colors.includes(want.inactive) && seen.colors.every((c) => c === want.active || c === want.inactive);
             check(`Preset ${preset.name}: background and line colors applied`, clicked && seen.background === want.background && okColors,
                 `background ${seen.background}, lines ${seen.colors.join(' / ')}`);
@@ -47,7 +55,7 @@ export default {
         // The current line takes the "current line" color while the song plays.
         const activeSeen = await js(async (rgb) => {
             for (let i = 0; i < 30; i += 1) {
-                if (window.__live.lineColors().includes(rgb)) return true;
+                if (window.__live.allLineColors().includes(rgb)) return true;
                 await new Promise((r) => setTimeout(r, 200));
             }
             return false;
