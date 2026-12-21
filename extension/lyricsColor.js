@@ -13,7 +13,7 @@
   }
 
   // Shown at the bottom of the panel. Keep in step with CHANGELOG.md.
-  const VERSION = '1.0.0';
+  const VERSION = '1.1.0';
 
   const STORAGE_KEY = 'lyrics-color:settings';
   const STYLE_ID = 'lyrics-color-style';
