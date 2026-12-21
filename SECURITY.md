@@ -2,15 +2,15 @@
 
 This project changes how an app on your computer looks, and its installer runs commands for you. You should be able to check what it does before trusting it. This page lists everything it touches, so you do not have to take anyone's word for it.
 
-The whole project is small on purpose. The files that matter:
+The whole project is small on purpose. The installer, the uninstaller and the repair script are shared, word for word, with the [other extensions of the family](README.md#other-extensions-of-the-family); only a short "product" block at the top of the installer and uninstaller differs, and it names the extensions installed by default. The files that matter:
 
 | File | Size | What to look for |
 |---|---|---|
 | `extension/lyricsColor.js` | about 1040 lines | The code that runs inside Spotify |
-| `scripts/install.ps1` | about 355 lines | Windows installer |
-| `scripts/repair.ps1` | about 70 lines | Windows, spotify.com version: re-applies Spicetify after a Spotify update. The installer copies it next to the Spicetify config as `lyrics-color-repair.ps1` and runs it from a scheduled task at logon |
-| `scripts/install.sh` | about 140 lines | macOS and Linux installer |
-| `scripts/uninstall.ps1`, `scripts/uninstall.sh` | about 150 and 90 lines | Uninstallers. The installer also leaves a copy next to the Spicetify config (`lyrics-color-uninstall.ps1` or `.sh`) and, on Windows, a launcher (`lyrics-color-uninstall.cmd`) with a Start menu entry "Uninstall Lyrics Color" |
+| `scripts/install.ps1` | about 425 lines | Windows installer |
+| `scripts/repair.ps1` | about 85 lines | Windows, spotify.com version: re-applies Spicetify after a Spotify update. The installer copies it next to the Spicetify config as `spotify-lyrics-repair.ps1` and runs it from a scheduled task at logon |
+| `scripts/install.sh` | about 200 lines | macOS and Linux installer |
+| `scripts/uninstall.ps1`, `scripts/uninstall.sh` | about 240 and 175 lines | Uninstallers. The installer also leaves a copy next to the Spicetify config (`spotify-lyrics-uninstall.ps1` or `.sh`) and, for the extension, a small script that runs it: on Windows a launcher (`lyrics-color-uninstall.cmd`) with a Start menu entry "Uninstall Lyrics Color", on macOS and Linux `lyrics-color-uninstall.sh` |
 | `userstyle/lyrics-color.user.css` | about 20 lines | Web player version, CSS only |
 
 ## What the extension does
@@ -36,12 +36,12 @@ In order:
 1. Stops if it is run as Administrator (Windows) or root (macOS, Linux). It never asks for elevated rights and never uses `sudo`.
 2. Checks that Spotify is installed.
 3. If Spicetify is missing, downloads and runs the **official Spicetify installer** from `raw.githubusercontent.com/spicetify/cli`. On Windows it runs that script without its last part, which only asks whether to also install the Spicetify Marketplace; this project does not need it.
-4. Copies `lyricsColor.js` into the Spicetify `Extensions` folder. In one-command mode the file is downloaded from this repository on `raw.githubusercontent.com`.
+4. Copies `lyricsColor.js` into the Spicetify `Extensions` folder. In one-command mode the file is downloaded from this repository on `raw.githubusercontent.com`. When you ask for another extension of the family with `SPOTIFY_LYRICS_EXTENSIONS`, its file is downloaded from its own repository there.
    It also leaves a copy of the uninstaller next to the Spicetify config and, on Windows, a Start menu entry that runs it, so uninstalling does not need the project folder.
 5. Runs `spicetify config extensions lyricsColor.js`.
 6. Runs `spicetify backup apply`. This is the step that modifies Spotify's local files; Spicetify keeps a backup of the originals.
-7. Windows with the spotify.com version only: copies `repair.ps1` next to the Spicetify config and registers a scheduled task, "Lyrics Color - repair after Spotify update". The task runs that script hidden, as you and without administrator rights, 30 seconds after you log in. The script reads two version numbers (`Spotify.exe` and the `[Backup]` entry of `config-xpui.ini`) and the list of enabled extensions; it also checks whether Spotify's original interface file, `Apps\xpui.spa`, is back. When Lyrics Color is enabled and the versions differ, it runs `spicetify backup apply`; when the version is the same but `xpui.spa` is back (Spotify was reinstalled), it runs `spicetify apply`. Either way it adds one line to `lyrics-color-repair.log`, and otherwise it exits doing nothing. It contacts no address.
-8. Windows with the Microsoft Store version only: creates the shortcut "Spotify (Lyrics Color)" on the desktop and in the Start menu. It runs `spicetify auto`. With the spotify.com version, a shortcut and icon left from an earlier Store install are deleted instead.
+7. Windows with the spotify.com version only: copies `repair.ps1` next to the Spicetify config and registers a scheduled task, "Spotify lyrics extensions - repair after Spotify update", one for all the extensions of the family. The task runs that script hidden, as you and without administrator rights, 30 seconds after you log in. The script reads two version numbers (`Spotify.exe` and the `[Backup]` entry of `config-xpui.ini`) and the list of enabled extensions; it also checks whether Spotify's original interface file, `Apps\xpui.spa`, is back. When one of the extensions of the family is enabled and the versions differ, it runs `spicetify backup apply`; when the version is the same but `xpui.spa` is back (Spotify was reinstalled), it runs `spicetify apply`. Either way it adds one line to `spotify-lyrics-repair.log`, and otherwise it exits doing nothing. It contacts no address.
+8. Windows with the Microsoft Store version only: creates the shortcut "Spotify (Spicetify)" on the desktop and in the Start menu. It runs `spicetify auto`. With the spotify.com version, a shortcut and icon left from an earlier Store install are deleted instead.
 
 Those two addresses are the only places the installer contacts. It sends nothing about you or your machine.
 
@@ -52,11 +52,11 @@ Files and settings it changes:
 | The extension file | `%APPDATA%\spicetify\Extensions\` on Windows, `~/.config/spicetify/Extensions/` on macOS and Linux |
 | One line in the Spicetify config | `config-xpui.ini`, the `extensions` entry |
 | Spotify's interface files | patched by Spicetify, with a backup |
-| A copy of the uninstaller: `lyrics-color-uninstall.ps1` and its launcher `lyrics-color-uninstall.cmd` on Windows, `lyrics-color-uninstall.sh` on macOS and Linux | The Spicetify config folder |
+| A copy of the uninstaller, `spotify-lyrics-uninstall.ps1` or `.sh`, and for each extension a small script that runs it: `lyrics-color-uninstall.cmd` on Windows, `lyrics-color-uninstall.sh` on macOS and Linux | The Spicetify config folder |
 | The Start menu entry "Uninstall Lyrics Color" | Windows only |
-| The scheduled task "Lyrics Color - repair after Spotify update", its script `lyrics-color-repair.ps1` and, after its first repair, `lyrics-color-repair.log` (at most 50 lines) | Task Scheduler and the Spicetify config folder; Windows, spotify.com version only |
-| A one-line marker file, `lyrics-color-installed-spicetify`, written only when this installer was the one that installed Spicetify | The Spicetify config folder |
-| Two shortcuts (desktop and Start menu) and their icon file, `lyrics-color-spotify-<fingerprint>.ico`, drawn from the logo of your installed Spotify into the Spicetify config folder | Windows Store version only |
+| The scheduled task "Spotify lyrics extensions - repair after Spotify update", its script `spotify-lyrics-repair.ps1` and, after its first repair, `spotify-lyrics-repair.log` (at most 50 lines) | Task Scheduler and the Spicetify config folder; Windows, spotify.com version only |
+| A one-line marker file, `spotify-lyrics-installed-spicetify`, written only when this installer was the one that installed Spicetify | The Spicetify config folder |
+| Two shortcuts (desktop and Start menu) and their icon file, `spotify-lyrics-icon-<fingerprint>.ico`, drawn from the logo of your installed Spotify into the Spicetify config folder | Windows Store version only |
 
 It does not change your Spicetify theme, other extensions, the registry, startup programs or system settings. The one thing that runs at logon is the scheduled task above, which is listed in Task Scheduler and can be disabled there.
 

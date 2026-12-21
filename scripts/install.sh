@@ -1,29 +1,75 @@
 #!/usr/bin/env bash
-# Lyrics Color installer for macOS and Linux.
+# Installer for macOS and Linux, shared by the Spotify lyrics extensions:
+#   Lyrics Color      https://github.com/LCP4CH3C0/spotify-lyrics-color
+#   Lyrics Study      https://github.com/LCP4CH3C0/spotify-lyrics-study
+#   Audio Visualizer  https://github.com/LCP4CH3C0/spotify-lyrics-audiovisualizer
+#   all three         https://github.com/LCP4CH3C0/spotify-lyrics-suite
+# Every repository has the same file; only the "product" block below differs. It says
+# which extensions this copy installs by default.
 #
 # Works in two ways:
 #   1. From a clone or ZIP of the repository:   ./scripts/install.sh
 #   2. Straight from GitHub:
 #        curl -fsSL https://raw.githubusercontent.com/LCP4CH3C0/spotify-lyrics-color/main/scripts/install.sh | bash
 #
+# To install other extensions than the default, set SPOTIFY_LYRICS_EXTENSIONS, for
+# example to "lyricsColor,lyricsStudy".
+#
 # What it does, in order:
 #   - installs Spicetify if it is missing (official installer);
-#   - copies the extension into the Spicetify extensions folder and enables it;
-#   - leaves a copy of the uninstaller next to the Spicetify config, so that it can be
-#     run later without this folder;
+#   - copies each extension into the Spicetify extensions folder and enables it;
+#   - leaves a copy of the uninstaller next to the Spicetify config, with a small
+#     <name>-uninstall.sh for each extension, so that it can be removed later without
+#     this folder;
 #   - patches Spotify (spicetify backup apply).
 #
 # It never uses sudo. Written for bash 3.2, the version macOS ships.
 
 set -eu
 
-REPO='LCP4CH3C0/spotify-lyrics-color'
+# --- product ---
+PRODUCT_NAME='Lyrics Color'
+PRODUCT_REPO='LCP4CH3C0/spotify-lyrics-color'
+PRODUCT_EXTENSIONS='lyricsColor'
+# --- end of product ---
+
 BRANCH='main'
-EXTENSION_FILE='lyricsColor.js'
+# Downloads come from GitHub. The tests point this at a local folder (file:///...).
+RAW_BASE="${SPOTIFY_LYRICS_RAW_BASE:-https://raw.githubusercontent.com}"
+
+# Every extension of the family: file, name, file prefix, repository, where to find it.
+ext_info() {
+  case "$1:$2" in
+    lyricsColor:file) echo 'lyricsColor.js' ;;
+    lyricsColor:name) echo 'Lyrics Color' ;;
+    lyricsColor:slug) echo 'lyrics-color' ;;
+    lyricsColor:repo) echo 'LCP4CH3C0/spotify-lyrics-color' ;;
+    lyricsColor:hint) echo 'click the droplet button in the bottom bar (or profile menu > "Lyrics Color") to pick your colors.' ;;
+    lyricsStudy:file) echo 'lyricsStudy.js' ;;
+    lyricsStudy:name) echo 'Lyrics Study' ;;
+    lyricsStudy:slug) echo 'lyrics-study' ;;
+    lyricsStudy:repo) echo 'LCP4CH3C0/spotify-lyrics-study' ;;
+    lyricsStudy:hint) echo 'click the translate button in the bottom bar (or profile menu > "Lyrics Study") to pick your language.' ;;
+    audioVisualizer:file) echo 'audioVisualizer.js' ;;
+    audioVisualizer:name) echo 'Audio Visualizer' ;;
+    audioVisualizer:slug) echo 'audio-visualizer' ;;
+    audioVisualizer:repo) echo 'LCP4CH3C0/spotify-lyrics-audiovisualizer' ;;
+    audioVisualizer:hint) echo 'click the bars button in the bottom bar to show the visualizer (profile menu > "Audio Visualizer" for its settings).' ;;
+    *) return 1 ;;
+  esac
+}
 
 step() { printf '==> %s\n' "$1"; }
 warn() { printf 'warning: %s\n' "$1" >&2; }
 fail() { printf 'error: %s\n' "$1" >&2; exit 1; }
+
+CHOSEN="$(printf '%s' "${SPOTIFY_LYRICS_EXTENSIONS:-$PRODUCT_EXTENSIONS}" | tr ',;' '  ')"
+NAMES=''
+for ID in $CHOSEN; do
+  ext_info "$ID" file >/dev/null || fail "Unknown extension '$ID'. Known: lyricsColor, lyricsStudy, audioVisualizer."
+  NAMES="${NAMES:+$NAMES, }$(ext_info "$ID" name)"
+done
+[ -n "$NAMES" ] || fail 'No extension to install.'
 
 # Spicetify refuses to run as root, and root-owned files break later runs.
 if [ "$(id -u)" = "0" ]; then
@@ -47,7 +93,7 @@ else
   fi
   if ! command -v spotify >/dev/null 2>&1 \
      && ! (command -v flatpak >/dev/null 2>&1 && flatpak info com.spotify.Client >/dev/null 2>&1); then
-    warn 'Spotify was not found. Install it and open it once before using Lyrics Color.'
+    warn "Spotify was not found. Install it and open it once before using $NAMES."
   fi
 fi
 
@@ -79,47 +125,59 @@ else
 fi
 TARGET_DIR="$CONFIG_DIR/Extensions"
 mkdir -p "$TARGET_DIR"
-TARGET="$TARGET_DIR/$EXTENSION_FILE"
 
-# Remember that Spicetify came with this installer. The uninstaller then offers to
-# remove it too; a Spicetify that was here before is never removed.
-if [ "$INSTALLED_SPICETIFY" = "1" ]; then
-  printf 'Spicetify was installed by the Lyrics Color installer.\n' > "$CONFIG_DIR/lyrics-color-installed-spicetify"
+# Remember that Spicetify came with this installer. The uninstaller of the last
+# extension then removes it too; a Spicetify that was here before is never removed.
+# Lyrics Color 1.1.0 and older wrote this marker under another name.
+if [ "$INSTALLED_SPICETIFY" = "1" ] || [ -f "$CONFIG_DIR/lyrics-color-installed-spicetify" ]; then
+  printf 'Spicetify was installed by the installer of the Spotify lyrics extensions.\n' > "$CONFIG_DIR/spotify-lyrics-installed-spicetify"
+  rm -f "$CONFIG_DIR/lyrics-color-installed-spicetify"
 fi
 
-# Use the file next to this script when there is one; otherwise download it.
-LOCAL=''
+# Use the file next to this script when it is from the same repository; otherwise
+# download it.
 SCRIPT_PATH="${BASH_SOURCE[0]:-}"
+ROOT=''
 if [ -n "$SCRIPT_PATH" ] && [ -f "$SCRIPT_PATH" ]; then
-  LOCAL="$(cd "$(dirname "$SCRIPT_PATH")/.." && pwd)/extension/$EXTENSION_FILE"
+  ROOT="$(cd "$(dirname "$SCRIPT_PATH")/.." && pwd)"
 fi
-if [ -n "$LOCAL" ] && [ -f "$LOCAL" ]; then
-  cp "$LOCAL" "$TARGET"
-else
-  URL="https://raw.githubusercontent.com/$REPO/$BRANCH/extension/$EXTENSION_FILE"
-  step "Downloading $URL"
-  curl -fsSL "$URL" -o "$TARGET" || fail 'Download failed.'
-fi
-step "Extension copied to $TARGET_DIR"
+get_file() { # repository, path in it, destination
+  if [ -n "$ROOT" ] && [ "$1" = "$PRODUCT_REPO" ] && [ -f "$ROOT/$2" ]; then
+    cp "$ROOT/$2" "$3"
+  else
+    step "Downloading $RAW_BASE/$1/$BRANCH/$2"
+    curl -fsSL "$RAW_BASE/$1/$BRANCH/$2" -o "$3"
+  fi
+}
 
-# Keep a copy of the uninstaller in a known place. The "Uninstall" box in the panel
-# gives a command that runs this copy, so uninstalling works without this folder.
-UNINSTALL_TARGET="$CONFIG_DIR/lyrics-color-uninstall.sh"
-LOCAL_UNINSTALL=''
-if [ -n "$SCRIPT_PATH" ] && [ -f "$SCRIPT_PATH" ]; then
-  LOCAL_UNINSTALL="$(cd "$(dirname "$SCRIPT_PATH")" && pwd)/uninstall.sh"
-fi
-if [ -n "$LOCAL_UNINSTALL" ] && [ -f "$LOCAL_UNINSTALL" ]; then
-  cp "$LOCAL_UNINSTALL" "$UNINSTALL_TARGET" || warn 'Could not save a copy of the uninstaller.'
+for ID in $CHOSEN; do
+  get_file "$(ext_info "$ID" repo)" "extension/$(ext_info "$ID" file)" "$TARGET_DIR/$(ext_info "$ID" file)" \
+    || fail "Could not get $(ext_info "$ID" name)."
+done
+step "$NAMES copied to $TARGET_DIR"
+
+# Keep a copy of the uninstaller in a known place, and for each extension a small
+# script that runs it for that one. The "Uninstall" box in the Lyrics Color panel
+# names lyrics-color-uninstall.sh, so uninstalling works without this folder.
+if get_file "$PRODUCT_REPO" 'scripts/uninstall.sh' "$CONFIG_DIR/spotify-lyrics-uninstall.sh"; then
+  for ID in $CHOSEN; do
+    {
+      printf '#!/usr/bin/env bash\n'
+      printf '# Removes %s. Written by the installer of the Spotify lyrics extensions.\n' "$(ext_info "$ID" name)"
+      printf 'exec bash "$(dirname "$0")/spotify-lyrics-uninstall.sh" %s "$@"\n' "$ID"
+    } > "$CONFIG_DIR/$(ext_info "$ID" slug)-uninstall.sh"
+  done
 else
-  curl -fsSL "https://raw.githubusercontent.com/$REPO/$BRANCH/scripts/uninstall.sh" -o "$UNINSTALL_TARGET" \
-    || warn 'Could not save a copy of the uninstaller.'
+  warn 'Could not save a copy of the uninstaller.'
 fi
 
-# "config extensions <name>" appends to the list; skip it when already enabled.
-if ! "$SPICETIFY" config extensions 2>/dev/null | grep -q "$EXTENSION_FILE"; then
-  "$SPICETIFY" config extensions "$EXTENSION_FILE" || fail 'Could not update the Spicetify config.'
-fi
+# "config extensions <name>" appends to the list; skip the ones already enabled.
+for ID in $CHOSEN; do
+  FILE="$(ext_info "$ID" file)"
+  if ! "$SPICETIFY" config extensions 2>/dev/null | grep -q "$FILE"; then
+    "$SPICETIFY" config extensions "$FILE" || fail 'Could not update the Spicetify config.'
+  fi
+done
 
 if pgrep -x -i spotify >/dev/null 2>&1; then
   warn 'Spotify is open. It will be closed and reopened to apply the changes; the music stops for a few seconds.'
@@ -135,5 +193,8 @@ if ! "$SPICETIFY" backup apply; then
   fi
 fi
 
-printf '\nDone. In Spotify, click the droplet button in the bottom bar (or profile menu > "Lyrics Color") to pick your colors.\n'
+printf '\nDone: %s.\n' "$NAMES"
+for ID in $CHOSEN; do
+  printf 'In Spotify, %s\n' "$(ext_info "$ID" hint)"
+done
 printf 'After a Spotify update, run this installer again.\n'

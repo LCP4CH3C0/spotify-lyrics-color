@@ -4,6 +4,14 @@ All notable changes to this project are listed here.
 
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.2.0] - 2026-12-21
+
+### Changed
+
+- The installer, uninstaller and repair script are now shared with the other extensions of the family, [Lyrics Study](https://github.com/LCP4CH3C0/spotify-lyrics-study) and [Audio Visualizer](https://github.com/LCP4CH3C0/spotify-lyrics-audiovisualizer). They can be installed together (`SPOTIFY_LYRICS_EXTENSIONS`, or [spotify-lyrics-suite](https://github.com/LCP4CH3C0/spotify-lyrics-suite) for all three) and share one repair task, "Spotify lyrics extensions - repair after Spotify update". Each extension keeps its own "Uninstall <name>" entry; removing one leaves the others working.
+- Renamed files and names, with the old ones removed or renamed by the installer: the repair task (was "Lyrics Color - repair after Spotify update"), `spotify-lyrics-repair.ps1` and `.log`, `spotify-lyrics-uninstall.ps1`, the marker `spotify-lyrics-installed-spicetify`, and on the Microsoft Store version the shortcut "Spotify (Spicetify)" (was "Spotify (Lyrics Color)"; pin the new one if you had pinned the old one). `lyrics-color-uninstall.cmd`, `lyrics-color-uninstall.sh` and the Start menu entry "Uninstall Lyrics Color" keep their names.
+- `LYRICS_COLOR_REMOVE_SPICETIFY` is now `SPOTIFY_LYRICS_REMOVE_SPICETIFY`; the old name still works.
+
 ## [1.1.0] - 2026-12-21
 
 ### Added

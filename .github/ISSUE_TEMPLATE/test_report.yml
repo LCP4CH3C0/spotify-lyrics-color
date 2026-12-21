@@ -24,7 +24,7 @@ body:
     attributes:
       label: Versions
       description: System, Spotify, Spicetify and Lyrics Color
-      placeholder: Ubuntu 24.04 (apt), Spotify 1.3.14, Spicetify 2.46.7, Lyrics Color 1.1.0
+      placeholder: Ubuntu 24.04 (apt), Spotify 1.3.14, Spicetify 2.46.7, Lyrics Color 1.2.0
     validations:
       required: true
   - type: dropdown

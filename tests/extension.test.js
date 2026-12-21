@@ -351,7 +351,7 @@ check('then says how to finish: close Spotify, use the Start menu entry', box('u
 check('it never touches the clipboard and shows no command to paste', app.state.copied === null && !app.all(panel).some((n) => /powershell|ExecutionPolicy|Ctrl\+V/i.test(n.textContent)));
 app.action(panel, 'uninstall-close').fire('click');
 check('OK closes the box', box('uninstall').style.display === 'none' && !faded());
-check('the footer shows only the version', app.all(panel).some((n) => n.textContent === 'v1.1.0') && !app.all(panel).some((n) => /^Lyrics Color 1/.test(n.textContent)));
+check('the footer shows only the version', app.all(panel).some((n) => n.textContent === 'v1.2.0') && !app.all(panel).some((n) => /^Lyrics Color 1/.test(n.textContent)));
 
 console.log('--- restoring the defaults');
 typeHex(app, panel, 0, '#123456');

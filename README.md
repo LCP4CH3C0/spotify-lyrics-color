@@ -39,7 +39,8 @@ You do not need to know which Windows version of Spotify you have (spotify.com o
 1. installs [Spicetify](https://spicetify.app), the open-source tool that loads extensions into Spotify, if you do not have it, without the optional Spicetify Marketplace;
 2. copies the extension and enables it;
 3. patches Spotify, which restarts once;
-4. on the Microsoft Store version, creates the "Spotify (Lyrics Color)" shortcut on the desktop and in the Start menu.
+4. on the spotify.com version, registers a scheduled task that puts the extension back after a Spotify update (see [After a Spotify update](#after-a-spotify-update));
+5. on the Microsoft Store version, creates the "Spotify (Spicetify)" shortcut on the desktop and in the Start menu.
 
 Your current Spicetify theme and other extensions are not changed. To read a script before running it, see [SECURITY.md](SECURITY.md), which also lists every file and setting the installer changes.
 
@@ -112,14 +113,14 @@ The three ways of using it on Windows have been tested: the app from spotify.com
 | Platform | Support | What to know |
 |---|---|---|
 | Windows, Spotify from [spotify.com](https://www.spotify.com/download) | **Recommended.** Tested. | Install and use Spotify as usual. |
-| Windows, Spotify from the Microsoft Store | Works well. Tested. | Spotify must be opened through the "Spotify (Lyrics Color)" shortcut the installer creates. [Details](#microsoft-store-version). |
+| Windows, Spotify from the Microsoft Store | Works well. Tested. | Spotify must be opened through the "Spotify (Spicetify)" shortcut the installer creates. [Details](#microsoft-store-version). |
 | Web player (`open.spotify.com`) | Works with a third-party browser extension. Tested in Chrome. | Colors only: no panel and no presets. [Details](#web-player). |
 | macOS and Linux | Version built with Claude, **not validated yet**. | [Details](#macos-and-linux). |
 | Phones and tablets | Not supported. | The mobile apps have no extension mechanism. Changing colors there would mean distributing a modified copy of the Spotify app, which this project will not do. |
 
 ## Microsoft Store version
 
-It works well, with one thing to remember: open Spotify through the **"Spotify (Lyrics Color)"** shortcut (desktop and Start menu; you can pin it to the taskbar). The normal Spotify icon opens it without the colors.
+It works well, with one thing to remember: open Spotify through the **"Spotify (Spicetify)"** shortcut (desktop and Start menu; you can pin it to the taskbar). The normal Spotify icon opens it without the colors.
 
 This comes from Spicetify, which supports the Store version only partly. For the same reason you may have to run the installer again if the colors are gone after closing Spotify.
 
@@ -157,7 +158,7 @@ From the project folder: double-click `uninstall-spotify-lyrics-color.cmd` on Wi
 
 The uninstaller disables the extension and deletes its files, its shortcuts and the scheduled task that repairs it after Spotify updates. What happens to Spicetify depends on who installed it:
 
-- **The Lyrics Color installer installed Spicetify:** the uninstaller removes Spicetify too. Spotify is closed, goes back to its original files, and the Spicetify folders are deleted, so nothing is left on the computer. The exception: if you added a theme, a custom app or another extension to Spicetify in the meantime, Spicetify is kept.
+- **The Lyrics Color installer installed Spicetify:** the uninstaller removes Spicetify too, once no other extension of the family is left. Spotify is closed, goes back to its original files, and the Spicetify folders are deleted, so nothing is left on the computer. The exception: if you added a theme, a custom app or another extension to Spicetify in the meantime, Spicetify is kept.
 - **You already had Spicetify:** it is never touched. Your themes and other extensions stay. To undo Spicetify yourself, run `spicetify restore`.
 
 Your colors and presets are saved inside Spotify, where the uninstaller cannot reach. The "Uninstall" button in the panel erases them first; without it they come back if you install again.
@@ -174,19 +175,19 @@ The extension never checks for updates by itself, because it makes no network re
 
 Every Spotify update replaces the files Spicetify changed, so the droplet button and your colors disappear until Spicetify applies again. This is how Spicetify works, for every extension and theme.
 
-On Windows, with Spotify from spotify.com, the installer takes care of it. It creates a scheduled task named **"Lyrics Color - repair after Spotify update"**. The task runs about 30 seconds after you log in to Windows and compares the version of Spotify with the version Spicetify last patched:
+On Windows, with Spotify from spotify.com, the installer takes care of it. It creates a scheduled task named **"Spotify lyrics extensions - repair after Spotify update"**, shared with the [other extensions of the family](#other-extensions-of-the-family) when you have them. The task runs about 30 seconds after you log in to Windows and compares the version of Spotify with the version Spicetify last patched:
 
 - **Same version, still patched:** it does nothing and exits.
 - **Same version, but Spotify was reinstalled or repaired** with its own installer, which puts Spotify's original files back: it runs `spicetify apply`, the same way as below.
-- **Spotify was updated:** it runs `spicetify backup apply` in the background. If Spotify is open, it **closes and reopens by itself**, with the extension back; the music stops for a few seconds. If Spotify is closed, it stays closed. Each repair adds one line to `lyrics-color-repair.log` in the Spicetify config folder (`%APPDATA%\spicetify`).
+- **Spotify was updated:** it runs `spicetify backup apply` in the background. If Spotify is open, it **closes and reopens by itself**, with the extension back; the music stops for a few seconds. If Spotify is closed, it stays closed. Each repair adds one line to `spotify-lyrics-repair.log` in the Spicetify config folder (`%APPDATA%\spicetify`).
 
 Good to know:
 
 - A PowerShell window may flash for a moment at logon. That is the task.
 - The task runs as you, without administrator rights, and does nothing else. You can see it, run it or disable it in Task Scheduler (Start menu > "Task Scheduler" > Task Scheduler Library).
 - Spotify usually updates while it is open, so the extension comes back at the **next** logon, not at once. To have it back right away, run the installer again.
-- "Uninstall Lyrics Color" removes the task, its script and its log.
-- The Microsoft Store version gets no task: its "Spotify (Lyrics Color)" shortcut already repairs on every start. macOS and Linux get no task either: run the installer again after an update.
+- "Uninstall Lyrics Color" removes the task, its script and its log, unless another extension of the family still uses them.
+- The Microsoft Store version gets no task: its "Spotify (Spicetify)" shortcut already repairs on every start. macOS and Linux get no task either: run the installer again after an update.
 
 What the task cannot fix: Spotify sometimes changes its interface in an update, and then the extension itself has to be changed. See [Tested with](#tested-with) for the Spotify versions that were checked.
 
@@ -231,7 +232,7 @@ The panel logic and the macOS/Linux installer also have automated simulated test
 | "Smart App Control blocked a file that may be unsafe", or "Windows protected your PC" | The file still has the mark of a download. Right-click it > Properties > tick "Unblock" > OK, then run it again. For a ZIP, unblock the ZIP before unzipping. Or use the one-command install. |
 | `spicetify` is not recognized | Make sure the window is **not** elevated, then close and reopen PowerShell. Otherwise call `& "$env:LOCALAPPDATA\spicetify\spicetify.exe"` directly. |
 | `... is not a valid path` | Spicetify points at an old Spotify install. Run `spicetify config spotify_path "$env:APPDATA\Spotify" prefs_path "$env:APPDATA\Spotify\prefs"`. |
-| Store version opens without the extension | Open it through the "Spotify (Lyrics Color)" shortcut, or run `spicetify auto`. |
+| Store version opens without the extension | Open it through the "Spotify (Spicetify)" shortcut, or run `spicetify auto`. |
 | "Lyrics Color" is missing from the profile menu | Run `spicetify config extensions` and check that `lyricsColor.js` is listed, then `spicetify apply`. |
 | Background still follows the cover | Spotify may have renamed the variables. Run `spicetify enable-devtools`, press `Ctrl+Shift+I` in Spotify, inspect the lyrics container and look for the current `--lyrics-*` names. In the browser, use `F12`. Please open an issue with what you find. |
 | Colors gone after a Spotify update | On Windows with Spotify from spotify.com they come back at the next logon (see [After a Spotify update](#after-a-spotify-update)). To have them back at once, or on other setups, run the installer again. If that fails: `spicetify restore backup apply`. |
@@ -257,6 +258,25 @@ As of December 2026, Spotify has no setting for the lyrics background on any pla
 - [Can I change the background color on Lyrics viewer on PC app](https://community.spotify.com/t5/App-Features/Can-I-change-the-background-color-on-Lyrics-viewer-on-PC-app/td-p/5571719)
 
 If you want this built in, vote on those ideas.
+
+## Other extensions of the family
+
+Lyrics Color is one of three Spicetify extensions for the lyrics screen. Each has its own repository, and they share one installer, so they can be installed together and live side by side:
+
+| Extension | What it does |
+|---|---|
+| **Lyrics Color** (this one) | Your own colors for the lyrics screen |
+| [Lyrics Study](https://github.com/LCP4CH3C0/spotify-lyrics-study) | A translation under each lyrics line and the translation of a word on hover, for learning a language with music |
+| [Audio Visualizer](https://github.com/LCP4CH3C0/spotify-lyrics-audiovisualizer) | Bars that move with the song, behind the lyrics |
+
+[spotify-lyrics-suite](https://github.com/LCP4CH3C0/spotify-lyrics-suite) installs the three at once. To add one of them with this installer, set `SPOTIFY_LYRICS_EXTENSIONS` first, for example in PowerShell:
+
+```powershell
+$env:SPOTIFY_LYRICS_EXTENSIONS = 'lyricsColor,lyricsStudy'
+iwr -useb https://raw.githubusercontent.com/LCP4CH3C0/spotify-lyrics-color/main/scripts/install.ps1 | iex
+```
+
+Each extension gets its own "Uninstall <name>" entry in the Start menu. Removing one leaves the others working; the repair task and, if the installer brought it, Spicetify itself go with the last one.
 
 ## Related projects
 
@@ -319,19 +339,19 @@ O meu problema era mais específico: só a tela de letras, para conseguir estuda
 Os três cenários do Windows foram testados: Spotify de spotify.com, Spotify da Microsoft Store e web player, no Windows 11 (25H2), com o Spotify 1.3.12 e o Spicetify 2.46.7. A versão de spotify.com foi testada de novo com o Spotify 1.3.14, incluindo o reparo depois de uma atualização. O que mais pesa é a versão do Spotify, porque ela pode mudar os nomes internos que a extensão usa. A versão do Windows quase não influencia.
 
 - **Windows, com o Spotify baixado de spotify.com:** é o ambiente para o qual o projeto foi feito, e o recomendado. Instala uma vez e usa o Spotify normalmente.
-- **Windows, com o Spotify da Microsoft Store:** funciona bem, com um detalhe: o Spotify precisa ser aberto pelo atalho "Spotify (Lyrics Color)" que o instalador cria.
+- **Windows, com o Spotify da Microsoft Store:** funciona bem, com um detalhe: o Spotify precisa ser aberto pelo atalho "Spotify (Spicetify)" que o instalador cria.
 - **Web player (`open.spotify.com`):** funciona com o Stylus, uma extensão de navegador feita por terceiros. Nesse caso só as cores mudam, sem o painel e sem predefinições. Uma extensão própria está nos planos.
 - **macOS e Linux:** criei uma versão junto com o Claude, mas ainda não validei: tenho pouca experiência com esses sistemas, não tenho Mac e não montei uma máquina Linux para isso. Se houver procura, eu valido.
 - **Celular e tablet:** não funciona.
 
 **Depois de uma atualização do Spotify**
 
-Toda atualização do Spotify desfaz o que o Spicetify mudou, e o botão de gota some até o Spicetify aplicar de novo. No Windows, com o Spotify de spotify.com, o instalador cria uma tarefa agendada chamada **"Lyrics Color - repair after Spotify update"**, que cuida disso sozinha:
+Toda atualização do Spotify desfaz o que o Spicetify mudou, e o botão de gota some até o Spicetify aplicar de novo. No Windows, com o Spotify de spotify.com, o instalador cria uma tarefa agendada chamada **"Spotify lyrics extensions - repair after Spotify update"**, que cuida disso sozinha (a mesma tarefa serve para as outras extensões da família, se você tiver):
 
 - Ela roda uns 30 segundos depois que você entra no Windows. Se o Spotify não mudou de versão e continua com o Spicetify aplicado, não faz nada. Se ele foi reinstalado na mesma versão, ela também aplica o Spicetify de novo.
 - Se o Spotify foi atualizado, ela aplica o Spicetify de novo em segundo plano. Se o Spotify estiver aberto, ele **fecha e abre sozinho**, já com a extensão, e a música para por alguns segundos. Uma janela do PowerShell pode piscar por um instante.
 - Como o Spotify costuma se atualizar enquanto está aberto, a extensão volta no **próximo** login. Para ter na hora, rode o instalador de novo.
 - A tarefa roda com o seu usuário, sem permissão de administrador, e aparece no Agendador de Tarefas, onde dá para desativá-la. O desinstalador a remove.
-- Na versão da Microsoft Store não há tarefa: o atalho "Spotify (Lyrics Color)" já faz isso a cada abertura.
+- Na versão da Microsoft Store não há tarefa: o atalho "Spotify (Spicetify)" já faz isso a cada abertura.
 
 O restante deste README está em inglês.

@@ -1,26 +1,58 @@
-# Lyrics Color uninstaller for Windows.
+# Uninstaller for Windows, shared by the Spotify lyrics extensions (Lyrics Color,
+# Lyrics Study, Audio Visualizer). Every repository has the same file; only the
+# "product" block below differs, and it says which extensions to remove when none
+# is named.
 #
-# Disables the extension and deletes its files: the extension, the icon, the shortcuts,
-# the scheduled task that repairs it after Spotify updates with its script and log,
-# and this uninstaller's installed copy with its Start menu entry.
+#   .\scripts\uninstall.ps1                          the extensions of this repository
+#   .\scripts\uninstall.ps1 -Extensions lyricsStudy  only that one
+#
+# The installer leaves a copy of this file next to the Spicetify config, and for each
+# extension an "Uninstall <name>" entry in the Start menu that runs it for that one.
+#
+# For each extension removed: disables it and deletes its file, its Start menu entry
+# and its launcher. With the last extension of the family it also deletes what they
+# share: the scheduled task that repairs them after Spotify updates with its script
+# and log, the Microsoft Store shortcut with its icon, and this uninstaller's copy.
 #
 # Spicetify itself:
-#   - if the Lyrics Color installer was the one that installed Spicetify, this removes
-#     Spicetify too and puts Spotify back to its original files, so that nothing is
-#     left on the computer. It keeps Spicetify if a theme, a custom app or another
-#     extension was added to it in the meantime;
+#   - if the installer of these extensions was the one that installed Spicetify, the
+#     last uninstall removes Spicetify too and puts Spotify back to its original
+#     files, so that nothing is left on the computer. It keeps Spicetify while a
+#     theme, a custom app or another extension still uses it;
 #   - if you already had Spicetify, it is never touched: your themes and other
 #     extensions stay as they are.
 
-function Uninstall-LyricsColor {
-    $extensionFile = 'lyricsColor.js'
-    $markerName = 'lyrics-color-installed-spicetify'
+param([string[]]$Extensions)
+
+# --- product ---
+$SpotifyLyricsProduct = @{
+    Name       = 'Lyrics Color'
+    Repo       = 'LCP4CH3C0/spotify-lyrics-color'
+    Extensions = @('lyricsColor')
+}
+# --- end of product ---
+
+function Uninstall-SpotifyLyrics($requested) {
+    $catalog = [ordered]@{
+        lyricsColor     = @{ File = 'lyricsColor.js'; Name = 'Lyrics Color'; Slug = 'lyrics-color' }
+        lyricsStudy     = @{ File = 'lyricsStudy.js'; Name = 'Lyrics Study'; Slug = 'lyrics-study' }
+        audioVisualizer = @{ File = 'audioVisualizer.js'; Name = 'Audio Visualizer'; Slug = 'audio-visualizer' }
+    }
+    function Write-Fail($text) { $script:SpotifyLyricsFailed = $true; Write-Host $text -ForegroundColor Red }
+
+    # A launcher passes "-Extensions a,b" as one string.
+    $chosen = @($requested | ForEach-Object { $_ -split '[,; ]+' } | Where-Object { $_ })
+    if ($chosen.Count -eq 0) { $chosen = @($SpotifyLyricsProduct.Extensions) }
+    foreach ($id in $chosen) {
+        if (-not $catalog.Contains($id)) { Write-Fail "Unknown extension '$id'. Known: $($catalog.Keys -join ', ')."; return }
+    }
+    $files = @($chosen | ForEach-Object { $catalog[$_].File })
+    $names = ($chosen | ForEach-Object { $catalog[$_].Name }) -join ', '
 
     $identity = [Security.Principal.WindowsIdentity]::GetCurrent()
     $principal = New-Object Security.Principal.WindowsPrincipal($identity)
     if ($principal.IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)) {
-        Write-Host 'Do not run this as Administrator. Open a normal PowerShell window and try again.' -ForegroundColor Red
-        $script:LyricsColorFailed = $true
+        Write-Fail 'Do not run this as Administrator. Open a normal PowerShell window and try again.'
         return
     }
 
@@ -39,98 +71,118 @@ function Uninstall-LyricsColor {
     $configFile = (& $spicetify -c | Select-Object -Last 1)
     $configDir = if ($configFile) { Split-Path -Parent $configFile.Trim() } else { $null }
 
-    # Decide first whether Spicetify goes too, because the steps are different.
-    # It is offered only when the marker says our installer installed it.
-    $marker = if ($configDir) { Join-Path $configDir $markerName } else { $null }
-    $ownsSpicetify = [bool]($marker -and (Test-Path $marker))
-    $removeSpicetify = $false
+    # What uses Spicetify besides the extensions being removed: other extensions of the
+    # family, or anything else (a theme, a custom app, another extension).
+    $familyFiles = @($catalog.Values | ForEach-Object { $_.File })
+    $remaining = @()
     $otherUse = $false
-    if ($ownsSpicetify) {
-        # No question is asked. Spicetify goes away unless something else was added to
-        # it after our install: a theme, a custom app or another extension.
+    if ($configFile) {
         foreach ($line in (Get-Content -Path $configFile.Trim() -ErrorAction SilentlyContinue)) {
             if ($line -match '^\s*(current_theme|custom_apps|extensions)\s*=\s*(.*)$') {
-                $values = @($Matches[2] -split '\|' | ForEach-Object { $_.Trim() } | Where-Object { $_ -and $_ -ne $extensionFile })
+                $values = @($Matches[2] -split '\|' | ForEach-Object { $_.Trim() } | Where-Object { $_ -and $files -notcontains $_ })
                 if ($values.Count -gt 0) { $otherUse = $true }
+                if ($Matches[1] -eq 'extensions') { $remaining = @($values | Where-Object { $familyFiles -contains $_ }) }
             }
         }
-        # LYRICS_COLOR_REMOVE_SPICETIFY=no keeps Spicetify in any case.
-        $removeSpicetify = (-not $otherUse) -and ($env:LYRICS_COLOR_REMOVE_SPICETIFY -notmatch '^(n|no)$')
     }
+    $lastOfFamily = ($remaining.Count -eq 0)
+
+    # Decide first whether Spicetify goes too, because the steps are different. Only
+    # when the marker says our installer installed it (older Lyrics Color versions
+    # wrote the marker under another name), and nothing else uses it.
+    $markers = @()
+    if ($configDir) { $markers = @('spotify-lyrics-installed-spicetify', 'lyrics-color-installed-spicetify' | ForEach-Object { Join-Path $configDir $_ } | Where-Object { Test-Path $_ }) }
+    $ownsSpicetify = ($markers.Count -gt 0)
+    # SPOTIFY_LYRICS_REMOVE_SPICETIFY=no keeps Spicetify in any case.
+    $keepAsked = ($env:SPOTIFY_LYRICS_REMOVE_SPICETIFY -match '^(n|no)$') -or ($env:LYRICS_COLOR_REMOVE_SPICETIFY -match '^(n|no)$')
+    $removeSpicetify = $ownsSpicetify -and (-not $otherUse) -and (-not $keepAsked)
 
     # A trailing "-" removes the entry from the extensions list.
-    $enabled = (& $spicetify config extensions) -join ' '
-    if ($enabled -match [regex]::Escape($extensionFile)) {
-        & $spicetify config extensions "$extensionFile-"
-        # When Spicetify is going away, "restore" below does the job; "apply" would
-        # reopen Spotify, and an open Spotify keeps its files locked.
-        if (-not $removeSpicetify) {
-            & $spicetify apply
-            if ($LASTEXITCODE -ne 0) {
-                Write-Host 'Apply failed. Try: spicetify restore backup apply' -ForegroundColor Red
-                $script:LyricsColorFailed = $true
-                return
+    $changed = $false
+    foreach ($file in $files) {
+        $enabled = (& $spicetify config extensions) -join ' '
+        if ($enabled -match [regex]::Escape($file)) {
+            & $spicetify config extensions "$file-"
+            $changed = $true
+        }
+    }
+    # When Spicetify is going away, "restore" below does the job; "apply" would reopen
+    # Spotify, and an open Spotify keeps its files locked.
+    if ($changed -and -not $removeSpicetify) {
+        & $spicetify apply
+        if ($LASTEXITCODE -ne 0) {
+            Write-Fail 'Apply failed. Try: spicetify restore backup apply'
+            return
+        }
+    }
+
+    function Remove-Found($paths) {
+        foreach ($path in $paths) {
+            if ($path -and (Test-Path $path)) {
+                Remove-Item -Force -Path $path -Confirm:$false
+                Write-Host "Removed $path"
+            }
+        }
+    }
+    function Remove-Task($name) {
+        if (Get-ScheduledTask -TaskName $name -ErrorAction SilentlyContinue) {
+            try {
+                Unregister-ScheduledTask -TaskName $name -Confirm:$false -ErrorAction Stop
+                Write-Host "Removed the scheduled task '$name'"
+            } catch {
+                Write-Host "Could not remove the scheduled task '$name' ($($_.Exception.Message)). Delete it in Task Scheduler." -ForegroundColor Yellow
             }
         }
     }
 
-    if ($configDir) {
-        $targets = @((Join-Path $configDir "Extensions\$extensionFile"), (Join-Path $configDir 'lyrics-color-uninstall.ps1'), (Join-Path $configDir 'lyrics-color-repair.ps1'), (Join-Path $configDir 'lyrics-color-repair.log'))
-        # The icon file has a fingerprint in its name (see install.ps1).
-        $targets += @(Get-ChildItem -Path $configDir -Filter 'lyrics-color-spotify*.ico' -ErrorAction SilentlyContinue | ForEach-Object { $_.FullName })
-        foreach ($target in $targets) {
-            if (Test-Path $target) {
-                Remove-Item -Force -Path $target -Confirm:$false
-                Write-Host "Removed $target"
-            }
+    $programs = [Environment]::GetFolderPath('Programs')
+    $desktop = [Environment]::GetFolderPath('Desktop')
+    foreach ($id in $chosen) {
+        $extension = $catalog[$id]
+        $paths = @((Join-Path $programs "Uninstall $($extension.Name).lnk"))
+        if ($configDir) {
+            $paths += Join-Path $configDir "Extensions\$($extension.File)"
+            # The launcher that started this deletes itself when done.
+            if (-not $env:SPOTIFY_LYRICS_FROM_LAUNCHER) { $paths += Join-Path $configDir "$($extension.Slug)-uninstall.cmd" }
         }
+        Remove-Found $paths
+    }
+    # Left by Lyrics Color 1.1.0 and older, which had its own copies of these.
+    if ($chosen -contains 'lyricsColor') {
+        Remove-Task 'Lyrics Color - repair after Spotify update'
+        if ($configDir) { Remove-Found @('lyrics-color-uninstall.ps1', 'lyrics-color-repair.ps1', 'lyrics-color-repair.log' | ForEach-Object { Join-Path $configDir $_ }) }
     }
 
-    # The task that put the extension back after Spotify updates (see repair.ps1).
-    $repairTask = 'Lyrics Color - repair after Spotify update'
-    if (Get-ScheduledTask -TaskName $repairTask -ErrorAction SilentlyContinue) {
-        try {
-            Unregister-ScheduledTask -TaskName $repairTask -Confirm:$false -ErrorAction Stop
-            Write-Host "Removed the scheduled task '$repairTask'"
-        } catch {
-            Write-Host "Could not remove the scheduled task '$repairTask' ($($_.Exception.Message)). Delete it in Task Scheduler." -ForegroundColor Yellow
+    if ($lastOfFamily) {
+        # What the extensions share. The repair task is described in repair.ps1.
+        Remove-Task 'Spotify lyrics extensions - repair after Spotify update'
+        $shared = @(
+            (Join-Path $desktop 'Spotify (Spicetify).lnk'), (Join-Path $programs 'Spotify (Spicetify).lnk'),
+            (Join-Path $desktop 'Spotify (Lyrics Color).lnk'), (Join-Path $programs 'Spotify (Lyrics Color).lnk')
+        )
+        if ($configDir) {
+            $shared += @('spotify-lyrics-uninstall.ps1', 'spotify-lyrics-repair.ps1', 'spotify-lyrics-repair.log' | ForEach-Object { Join-Path $configDir $_ })
+            # The icon files have a fingerprint in their name (see install.ps1).
+            $shared += @(Get-ChildItem -Path $configDir -Filter '*.ico' -ErrorAction SilentlyContinue | Where-Object { $_.Name -like 'spotify-lyrics-icon*' -or $_.Name -like 'lyrics-color-spotify*' } | ForEach-Object { $_.FullName })
         }
+        Remove-Found $shared
     }
 
-    $links = @(
-        (Join-Path ([Environment]::GetFolderPath('Desktop')) 'Spotify (Lyrics Color).lnk'),
-        (Join-Path ([Environment]::GetFolderPath('Programs')) 'Spotify (Lyrics Color).lnk'),
-        (Join-Path ([Environment]::GetFolderPath('Programs')) 'Uninstall Lyrics Color.lnk')
-    )
-    foreach ($link in $links) {
-        if (Test-Path $link) {
-            Remove-Item -Force -Path $link -Confirm:$false
-            Write-Host "Removed the shortcut $link"
-        }
-    }
-    # The launcher next to the config deletes itself when it was the one that started
-    # this. When the uninstaller was started some other way, remove it here.
-    if ($configDir) {
-        $launcher = Join-Path $configDir 'lyrics-color-uninstall.cmd'
-        if ((Test-Path $launcher) -and -not $env:LYRICS_COLOR_FROM_LAUNCHER) {
-            Remove-Item -Force -Path $launcher -Confirm:$false
-            Write-Host "Removed $launcher"
-        }
-    }
-
-    Write-Host 'Lyrics Color removed.' -ForegroundColor Green
+    Write-Host "$names removed." -ForegroundColor Green
 
     if (-not $ownsSpicetify) {
-        Write-Host 'Spicetify was already on this computer before Lyrics Color, so it was left as it is.'
+        Write-Host 'Spicetify was already on this computer before these extensions, so it was left as it is.'
         return
     }
     if (-not $removeSpicetify) {
-        if ($otherUse) {
-            Write-Host 'Spicetify was kept, because it has a theme, a custom app or another extension that Lyrics Color did not add.'
+        if (-not $lastOfFamily) {
+            Write-Host "Spicetify was kept, because $(($remaining | ForEach-Object { $f = $_; ($catalog.Values | Where-Object { $_.File -eq $f }).Name }) -join ', ') still uses it."
+        } elseif ($otherUse) {
+            Write-Host 'Spicetify was kept, because it has a theme, a custom app or another extension that was added to it later.'
         } else {
             Write-Host 'Spicetify was kept.'
         }
-        Write-Host 'To remove it yourself, run: spicetify restore'
+        if ($lastOfFamily) { Write-Host 'To remove it yourself, run: spicetify restore' }
         return
     }
 
@@ -147,9 +199,8 @@ function Uninstall-LyricsColor {
     if ($restored -and (Test-Path $siteApps) -and -not (Test-Path (Join-Path $siteApps 'xpui.spa'))) { $restored = $false }
     if (-not $restored) {
         # Spicetify holds the only copy of the original files, so it must not be deleted now.
-        Write-Host 'Spicetify could not restore the original Spotify files, so Spicetify was NOT removed.' -ForegroundColor Red
-        Write-Host 'Close Spotify completely and run this uninstaller again. If Spotify does not open, reinstall it from https://www.spotify.com/download (your login is kept).' -ForegroundColor Red
-        $script:LyricsColorFailed = $true
+        Write-Fail 'Spicetify could not restore the original Spotify files, so Spicetify was NOT removed.'
+        Write-Fail 'Close Spotify completely and run this uninstaller again. If Spotify does not open, reinstall it from https://www.spotify.com/download (your login is kept).'
         return
     }
 
@@ -184,6 +235,6 @@ function Uninstall-LyricsColor {
     Write-Host 'Spicetify removed. Spotify is back to its original state. Open Spotify from its own icon.' -ForegroundColor Green
 }
 
-$script:LyricsColorFailed = $false
-Uninstall-LyricsColor
-if ($script:LyricsColorFailed -and $PSCommandPath) { exit 1 }
+$script:SpotifyLyricsFailed = $false
+Uninstall-SpotifyLyrics $Extensions
+if ($script:SpotifyLyricsFailed -and $PSCommandPath) { exit 1 }

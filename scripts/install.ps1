@@ -1,33 +1,69 @@
-# Lyrics Color installer for Windows.
+# Installer for Windows, shared by the Spotify lyrics extensions:
+#   Lyrics Color      https://github.com/LCP4CH3C0/spotify-lyrics-color
+#   Lyrics Study      https://github.com/LCP4CH3C0/spotify-lyrics-study
+#   Audio Visualizer  https://github.com/LCP4CH3C0/spotify-lyrics-audiovisualizer
+#   all three         https://github.com/LCP4CH3C0/spotify-lyrics-suite
+# Every repository has the same file; only the "product" block below differs. It
+# says which extensions this copy installs by default.
 #
 # Works in two ways:
-#   1. From a clone or ZIP of the repository:   .\scripts\install.ps1   (or double-click install-spotify-lyrics-color.cmd)
+#   1. From a clone or ZIP of the repository:   .\scripts\install.ps1   (or double-click the install-*.cmd file)
 #   2. Straight from GitHub, nothing to download by hand:
 #        iwr -useb https://raw.githubusercontent.com/LCP4CH3C0/spotify-lyrics-color/main/scripts/install.ps1 | iex
 #
+# To install other extensions than the default, set SPOTIFY_LYRICS_EXTENSIONS before
+# running it, for example to "lyricsColor,lyricsStudy".
+#
 # What it does, in order:
 #   - installs Spicetify if it is missing (official installer);
-#   - copies the extension and enables it;
-#   - leaves a copy of the uninstaller next to the Spicetify config and an "Uninstall
-#     Lyrics Color" entry in the Start menu, so that uninstalling needs neither this
-#     folder nor a terminal;
+#   - copies each extension and enables it;
+#   - leaves a copy of the uninstaller next to the Spicetify config and, for each
+#     extension, an "Uninstall <name>" entry in the Start menu, so that uninstalling
+#     needs neither this folder nor a terminal;
 #   - on the spotify.com version, saves repair.ps1 next to the Spicetify config and
-#     registers a scheduled task that runs it at logon, to put the extension back
-#     after a Spotify update;
+#     registers one scheduled task, shared by the extensions, that runs it at logon to
+#     put them back after a Spotify update;
 #   - patches Spotify (spicetify backup apply);
-#   - on the Microsoft Store version, creates a desktop shortcut that starts the patched Spotify.
+#   - on the Microsoft Store version, creates a shortcut that starts the patched Spotify.
 #
 # Everything is wrapped in a function and uses "return", never "exit", so running it
 # through "iex" does not close your PowerShell window. When it runs from a file and
 # something failed, the last line sets the exit code, for anything that calls it.
 
-function Install-LyricsColor {
-    $repo = 'LCP4CH3C0/spotify-lyrics-color'
+# --- product ---
+$SpotifyLyricsProduct = @{
+    Name       = 'Lyrics Color'
+    Repo       = 'LCP4CH3C0/spotify-lyrics-color'
+    Extensions = @('lyricsColor')
+}
+# --- end of product ---
+
+function Install-SpotifyLyrics {
+    $product = $SpotifyLyricsProduct
     $branch = 'main'
-    $extensionFile = 'lyricsColor.js'
+    # Every extension of the family and where it comes from. Slug names its files.
+    $catalog = [ordered]@{
+        lyricsColor     = @{ File = 'lyricsColor.js'; Name = 'Lyrics Color'; Slug = 'lyrics-color'; Repo = 'LCP4CH3C0/spotify-lyrics-color'
+                             Hint = 'click the droplet button in the bottom bar (or profile menu > "Lyrics Color") to pick your colors.' }
+        lyricsStudy     = @{ File = 'lyricsStudy.js'; Name = 'Lyrics Study'; Slug = 'lyrics-study'; Repo = 'LCP4CH3C0/spotify-lyrics-study'
+                             Hint = 'click the translate button in the bottom bar (or profile menu > "Lyrics Study") to pick your language.' }
+        audioVisualizer = @{ File = 'audioVisualizer.js'; Name = 'Audio Visualizer'; Slug = 'audio-visualizer'; Repo = 'LCP4CH3C0/spotify-lyrics-audiovisualizer'
+                             Hint = 'click the bars button in the bottom bar to show the visualizer (profile menu > "Audio Visualizer" for its settings).' }
+    }
+    # Downloads come from GitHub. The tests point this at a local folder (file:///...).
+    $rawBase = if ($env:SPOTIFY_LYRICS_RAW_BASE) { $env:SPOTIFY_LYRICS_RAW_BASE.TrimEnd('/') } else { 'https://raw.githubusercontent.com' }
 
     function Write-Step($text) { Write-Host "==> $text" -ForegroundColor Cyan }
-    function Write-Fail($text) { $script:LyricsColorFailed = $true; Write-Host $text -ForegroundColor Red }
+    function Write-Fail($text) { $script:SpotifyLyricsFailed = $true; Write-Host $text -ForegroundColor Red }
+
+    $chosen = if ($env:SPOTIFY_LYRICS_EXTENSIONS) { @($env:SPOTIFY_LYRICS_EXTENSIONS -split '[,; ]+' | Where-Object { $_ }) } else { @($product.Extensions) }
+    foreach ($id in $chosen) {
+        if (-not $catalog.Contains($id)) {
+            Write-Fail "Unknown extension '$id'. Known: $($catalog.Keys -join ', ')."
+            return
+        }
+    }
+    $names = ($chosen | ForEach-Object { $catalog[$_].Name }) -join ', '
 
     # Spicetify refuses to run elevated, and files created as admin break later runs.
     $identity = [Security.Principal.WindowsIdentity]::GetCurrent()
@@ -65,15 +101,15 @@ function Install-LyricsColor {
 
     # The Spicetify installer below runs in this same scope and has its own variables
     # (one of them is called $installedSpicetify), so this name must stay unique.
-    $lyricsColorOwnsSpicetify = $false
+    $spotifyLyricsOwnsSpicetify = $false
     $spicetify = Find-Spicetify
     if (-not $spicetify) {
-        $lyricsColorOwnsSpicetify = $true
+        $spotifyLyricsOwnsSpicetify = $true
         Write-Step 'Spicetify not found. Running the official Spicetify installer...'
         try {
             $spicetifyScript = [string](Invoke-WebRequest -UseBasicParsing 'https://raw.githubusercontent.com/spicetify/cli/main/install.ps1').Content
             # The official script ends by asking whether to also install the Spicetify
-            # Marketplace, which this project does not need. Run it without that last
+            # Marketplace, which these extensions do not need. Run it without that last
             # part. If the script changes and the part is not found, run all of it.
             $marketplacePart = $spicetifyScript.IndexOf('#region Marketplace')
             if ($marketplacePart -gt 0) { $spicetifyScript = $spicetifyScript.Substring(0, $marketplacePart) }
@@ -96,106 +132,120 @@ function Install-LyricsColor {
     if (-not $configDir -or -not (Test-Path $configDir)) { $configDir = Join-Path $env:APPDATA 'spicetify' }
     $targetDir = Join-Path $configDir 'Extensions'
     New-Item -ItemType Directory -Force -Path $targetDir | Out-Null
-    $target = Join-Path $targetDir $extensionFile
 
-    # Remember that Spicetify came with this installer. The uninstaller then offers to
-    # remove it too; a Spicetify that was here before is never removed.
-    if ($lyricsColorOwnsSpicetify) {
-        Set-Content -Path (Join-Path $configDir 'lyrics-color-installed-spicetify') -Value 'Spicetify was installed by the Lyrics Color installer.' -Encoding ASCII
+    # Lyrics Color 1.1.0 and older had their own uninstaller copy, repair task and
+    # marker. The shared ones below replace them.
+    Unregister-ScheduledTask -TaskName 'Lyrics Color - repair after Spotify update' -Confirm:$false -ErrorAction SilentlyContinue
+    foreach ($old in 'lyrics-color-uninstall.ps1', 'lyrics-color-repair.ps1', 'lyrics-color-repair.log') {
+        Remove-Item -Force -Path (Join-Path $configDir $old) -Confirm:$false -ErrorAction SilentlyContinue
     }
 
-    # Use the file next to this script when there is one; otherwise download it.
-    $local = if ($PSScriptRoot) { Join-Path $PSScriptRoot "..\extension\$extensionFile" } else { $null }
-    if ($local -and (Test-Path $local)) {
-        Copy-Item -Path $local -Destination $target -Force
-    } else {
-        $url = "https://raw.githubusercontent.com/$repo/$branch/extension/$extensionFile"
-        Write-Step "Downloading $url"
+    # Remember that Spicetify came with this installer. The uninstaller of the last
+    # extension then removes it too; a Spicetify that was here before is never removed.
+    $marker = Join-Path $configDir 'spotify-lyrics-installed-spicetify'
+    $legacyMarker = Join-Path $configDir 'lyrics-color-installed-spicetify'
+    if ($spotifyLyricsOwnsSpicetify -or (Test-Path $legacyMarker)) {
+        Set-Content -Path $marker -Value 'Spicetify was installed by the installer of the Spotify lyrics extensions.' -Encoding ASCII
+        Remove-Item -Force -Path $legacyMarker -Confirm:$false -ErrorAction SilentlyContinue
+    }
+
+    # Use the file next to this script when it is from the same repository; otherwise
+    # download it.
+    function Get-FamilyFile($repo, $relative, $destination) {
+        $local = if ($PSScriptRoot -and $repo -eq $product.Repo) { Join-Path $PSScriptRoot "..\$relative" } else { $null }
+        if ($local -and (Test-Path $local)) {
+            Copy-Item -Path $local -Destination $destination -Force
+        } else {
+            $url = "$rawBase/$repo/$branch/$relative"
+            Write-Step "Downloading $url"
+            Invoke-WebRequest -UseBasicParsing $url -OutFile $destination
+        }
+    }
+
+    foreach ($id in $chosen) {
+        $extension = $catalog[$id]
         try {
-            Invoke-WebRequest -UseBasicParsing $url -OutFile $target
+            Get-FamilyFile $extension.Repo "extension/$($extension.File)" (Join-Path $targetDir $extension.File)
         } catch {
-            Write-Fail "Download failed: $($_.Exception.Message)"
+            Write-Fail "Could not get $($extension.Name): $($_.Exception.Message)"
             return
         }
     }
-    Write-Step "Extension copied to $targetDir"
+    Write-Step "$names copied to $targetDir"
 
     # Keep a copy of the uninstaller in a known place, with a small launcher and a Start
-    # menu entry for it. The "Uninstall" box in the panel points to that entry, so
-    # uninstalling works without this folder and without typing anything.
-    $uninstallTarget = Join-Path $configDir 'lyrics-color-uninstall.ps1'
-    $localUninstall = if ($PSScriptRoot) { Join-Path $PSScriptRoot 'uninstall.ps1' } else { $null }
+    # menu entry for each extension. The "Uninstall" box in the Lyrics Color panel points
+    # to its entry, so uninstalling works without this folder and without typing anything.
+    $uninstallTarget = Join-Path $configDir 'spotify-lyrics-uninstall.ps1'
     try {
-        if ($localUninstall -and (Test-Path $localUninstall)) {
-            Copy-Item -Path $localUninstall -Destination $uninstallTarget -Force
-        } else {
-            Invoke-WebRequest -UseBasicParsing "https://raw.githubusercontent.com/$repo/$branch/scripts/uninstall.ps1" -OutFile $uninstallTarget
-        }
+        Get-FamilyFile $product.Repo 'scripts/uninstall.ps1' $uninstallTarget
     } catch {
         Write-Host "Could not save a copy of the uninstaller: $($_.Exception.Message)" -ForegroundColor Yellow
     }
     if (Test-Path $uninstallTarget) {
-        try {
-            # The launcher runs the copy, waits for a key so the result can be read, and
-            # deletes itself. It leaves this folder first and does all of it in one line,
-            # because the uninstaller may delete the folder the launcher is in.
-            $launcher = Join-Path $configDir 'lyrics-color-uninstall.cmd'
-            $launcherLines = @(
-                '@echo off',
-                'set LYRICS_COLOR_FROM_LAUNCHER=1',
-                'cd /d "%TEMP%"',
-                'powershell -NoProfile -ExecutionPolicy Bypass -File "%~dp0lyrics-color-uninstall.ps1" & echo. & pause & (goto) 2>nul & del "%~f0" 2>nul'
-            )
-            Set-Content -Path $launcher -Value $launcherLines -Encoding ASCII
-            $uninstallShell = New-Object -ComObject WScript.Shell
-            $entry = $uninstallShell.CreateShortcut((Join-Path ([Environment]::GetFolderPath('Programs')) 'Uninstall Lyrics Color.lnk'))
-            $entry.TargetPath = $launcher
-            $entry.WorkingDirectory = $configDir
-            $entry.Description = 'Remove the Lyrics Color extension from Spotify'
-            $entry.Save()
-        } catch {
-            Write-Host "Could not create the Start menu entry for uninstalling: $($_.Exception.Message)" -ForegroundColor Yellow
+        foreach ($id in $chosen) {
+            $extension = $catalog[$id]
+            try {
+                # The launcher runs the copy for its extension, waits for a key so the
+                # result can be read, and deletes itself. It leaves this folder first and
+                # does all of it in one line, because the uninstaller may delete the folder.
+                $launcher = Join-Path $configDir "$($extension.Slug)-uninstall.cmd"
+                $launcherLines = @(
+                    '@echo off',
+                    'set SPOTIFY_LYRICS_FROM_LAUNCHER=1',
+                    'cd /d "%TEMP%"',
+                    "powershell -NoProfile -ExecutionPolicy Bypass -File `"%~dp0spotify-lyrics-uninstall.ps1`" -Extensions $id & echo. & pause & (goto) 2>nul & del `"%~f0`" 2>nul"
+                )
+                Set-Content -Path $launcher -Value $launcherLines -Encoding ASCII
+                $uninstallShell = New-Object -ComObject WScript.Shell
+                $entry = $uninstallShell.CreateShortcut((Join-Path ([Environment]::GetFolderPath('Programs')) "Uninstall $($extension.Name).lnk"))
+                $entry.TargetPath = $launcher
+                $entry.WorkingDirectory = $configDir
+                $entry.Description = "Remove the $($extension.Name) extension from Spotify"
+                $entry.Save()
+            } catch {
+                Write-Host "Could not create the Start menu entry for uninstalling $($extension.Name): $($_.Exception.Message)" -ForegroundColor Yellow
+            }
         }
     }
 
-    # After every Spotify update the extension is gone until Spicetify applies again.
+    # After every Spotify update the extensions are gone until Spicetify applies again.
     # On the spotify.com version a scheduled task does that at the next Windows logon,
-    # and only when Spotify really was updated (see repair.ps1). The Store version does
-    # not need it: its shortcut starts Spotify through "spicetify auto". The task runs
-    # as you, with no administrator rights, and the uninstaller removes it.
-    $repairTask = 'Lyrics Color - repair after Spotify update'
-    $repairTarget = Join-Path $configDir 'lyrics-color-repair.ps1'
+    # and only when Spotify really lost the changes (see repair.ps1). One task serves
+    # every extension of the family. The Store version does not need it: its shortcut
+    # starts Spotify through "spicetify auto". The task runs as you, with no
+    # administrator rights, and the uninstaller of the last extension removes it.
+    $repairTask = 'Spotify lyrics extensions - repair after Spotify update'
+    $repairTarget = Join-Path $configDir 'spotify-lyrics-repair.ps1'
     if ($isStore) {
         # Left from an install on the spotify.com version.
         Unregister-ScheduledTask -TaskName $repairTask -Confirm:$false -ErrorAction SilentlyContinue
         Remove-Item -Force -Path $repairTarget -Confirm:$false -ErrorAction SilentlyContinue
     } else {
-        $localRepair = if ($PSScriptRoot) { Join-Path $PSScriptRoot 'repair.ps1' } else { $null }
         try {
-            if ($localRepair -and (Test-Path $localRepair)) {
-                Copy-Item -Path $localRepair -Destination $repairTarget -Force
-            } else {
-                Invoke-WebRequest -UseBasicParsing "https://raw.githubusercontent.com/$repo/$branch/scripts/repair.ps1" -OutFile $repairTarget
-            }
+            Get-FamilyFile $product.Repo 'scripts/repair.ps1' $repairTarget
             $user = "$env:USERDOMAIN\$env:USERNAME"
             $trigger = New-ScheduledTaskTrigger -AtLogOn -User $user
             $trigger.Delay = 'PT30S' # after Spotify, when it starts with Windows
             $action = New-ScheduledTaskAction -Execute 'powershell.exe' -Argument "-NoProfile -NonInteractive -WindowStyle Hidden -ExecutionPolicy Bypass -File `"$repairTarget`""
             $principal = New-ScheduledTaskPrincipal -UserId $user -LogonType Interactive -RunLevel Limited
             $taskSettings = New-ScheduledTaskSettingsSet -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries -ExecutionTimeLimit (New-TimeSpan -Minutes 5)
-            Register-ScheduledTask -TaskName $repairTask -Description 'Puts the Lyrics Color extension back after a Spotify update. Does nothing when Spotify was not updated. Removed by "Uninstall Lyrics Color".' -Trigger $trigger -Action $action -Principal $principal -Settings $taskSettings -Force -ErrorAction Stop | Out-Null
-            Write-Step 'Scheduled task created: after a Spotify update, the extension comes back at the next Windows logon.'
+            Register-ScheduledTask -TaskName $repairTask -Description 'Puts the Spotify lyrics extensions (Lyrics Color, Lyrics Study, Audio Visualizer) back after a Spotify update. Does nothing when Spotify did not lose them. Removed with the last of them.' -Trigger $trigger -Action $action -Principal $principal -Settings $taskSettings -Force -ErrorAction Stop | Out-Null
+            Write-Step 'Scheduled task created: after a Spotify update, the extensions come back at the next Windows logon.'
         } catch {
             Write-Host "Could not set up the repair after Spotify updates: $($_.Exception.Message)" -ForegroundColor Yellow
             Write-Host 'Everything else works. After a Spotify update, run this installer again.' -ForegroundColor Yellow
         }
     }
 
-    # "config extensions <name>" appends to the list; skip it when already enabled.
-    $enabled = (& $spicetify config extensions) -join ' '
-    if ($enabled -notmatch [regex]::Escape($extensionFile)) {
-        & $spicetify config extensions $extensionFile
-        if ($LASTEXITCODE -ne 0) { Write-Fail 'Could not update the Spicetify config.'; return }
+    # "config extensions <name>" appends to the list; skip the ones already enabled.
+    foreach ($id in $chosen) {
+        $file = $catalog[$id].File
+        $enabled = (& $spicetify config extensions) -join ' '
+        if ($enabled -notmatch [regex]::Escape($file)) {
+            & $spicetify config extensions $file
+            if ($LASTEXITCODE -ne 0) { Write-Fail 'Could not update the Spicetify config.'; return }
+        }
     }
 
     if (Get-Process -Name Spotify -ErrorAction SilentlyContinue) {
@@ -218,6 +268,20 @@ function Install-LyricsColor {
         Write-Fail 'If the lines above say that Spotify cannot be backed up, Spotify still has files changed by an older Spicetify: reinstall Spotify from https://www.spotify.com/download (your login is kept) and run this again.'
         Write-Fail 'Otherwise try: spicetify restore backup apply'
         return
+    }
+
+    # Lyrics Color 1.1.0 and older made a "Spotify (Lyrics Color)" shortcut on the
+    # Microsoft Store version. The extensions now share "Spotify (Spicetify)".
+    $legacyFiles = @(
+        (Join-Path ([Environment]::GetFolderPath('Desktop')) 'Spotify (Lyrics Color).lnk'),
+        (Join-Path ([Environment]::GetFolderPath('Programs')) 'Spotify (Lyrics Color).lnk')
+    )
+    $legacyFiles += @(Get-ChildItem -Path $configDir -Filter 'lyrics-color-spotify*.ico' -ErrorAction SilentlyContinue | ForEach-Object { $_.FullName })
+    foreach ($legacy in $legacyFiles) {
+        if (Test-Path $legacy) {
+            Remove-Item -Force -Path $legacy -Confirm:$false -ErrorAction SilentlyContinue
+            if ($legacy -like '*.lnk') { Write-Host "Removed the old shortcut $legacy. If it was pinned to the taskbar, pin ""Spotify (Spicetify)"" in its place." -ForegroundColor Yellow }
+        }
     }
 
     if ($isStore) {
@@ -298,8 +362,8 @@ function Install-LyricsColor {
                     $icoBytes = $stream.ToArray()
                     $sha = [Security.Cryptography.SHA256]::Create()
                     $fingerprint = -join ($sha.ComputeHash($icoBytes)[0..3] | ForEach-Object { $_.ToString('x2') })
-                    $icoPath = Join-Path $configDir "lyrics-color-spotify-$fingerprint.ico"
-                    Get-ChildItem -Path $configDir -Filter 'lyrics-color-spotify*.ico' -ErrorAction SilentlyContinue |
+                    $icoPath = Join-Path $configDir "spotify-lyrics-icon-$fingerprint.ico"
+                    Get-ChildItem -Path $configDir -Filter 'spotify-lyrics-icon*.ico' -ErrorAction SilentlyContinue |
                         Where-Object { $_.FullName -ne $icoPath } |
                         Remove-Item -Force -Confirm:$false -ErrorAction SilentlyContinue
                     [IO.File]::WriteAllBytes($icoPath, $icoBytes)
@@ -313,7 +377,7 @@ function Install-LyricsColor {
                 [Environment]::GetFolderPath('Programs')
             )
             foreach ($folder in $folders) {
-                $shortcut = $shell.CreateShortcut((Join-Path $folder 'Spotify (Lyrics Color).lnk'))
+                $shortcut = $shell.CreateShortcut((Join-Path $folder 'Spotify (Spicetify).lnk'))
                 $shortcut.TargetPath = $spicetify
                 $shortcut.Arguments = 'auto'
                 $shortcut.WindowStyle = 7 # minimized console
@@ -323,22 +387,20 @@ function Install-LyricsColor {
             }
             # Ask Windows to refresh its icon cache, so a changed icon shows without a restart.
             try { & "$env:SystemRoot\System32\ie4uinit.exe" -show } catch { }
-            Write-Step 'Created the shortcut "Spotify (Lyrics Color)" on the desktop and in the Start menu.'
+            Write-Step 'Created the shortcut "Spotify (Spicetify)" on the desktop and in the Start menu.'
             Write-Host '    Open Spotify through it from now on. You can pin it to the taskbar.' -ForegroundColor Yellow
-            Write-Host '    The normal Spotify icon opens Spotify WITHOUT the colors.' -ForegroundColor Yellow
+            Write-Host '    The normal Spotify icon opens Spotify WITHOUT the extensions.' -ForegroundColor Yellow
         } catch {
             Write-Host 'Could not create the shortcuts. Start Spotify with: spicetify auto' -ForegroundColor Yellow
         }
         & $spicetify auto
     } else {
-        # The spotify.com version opens patched from its normal icon. A shortcut and icon
-        # left from an earlier install on the Microsoft Store version are only confusing
-        # here, so they are removed.
+        # The shortcut and its icon are only for the Microsoft Store version.
         $leftovers = @(
-            (Join-Path ([Environment]::GetFolderPath('Desktop')) 'Spotify (Lyrics Color).lnk'),
-            (Join-Path ([Environment]::GetFolderPath('Programs')) 'Spotify (Lyrics Color).lnk')
+            (Join-Path ([Environment]::GetFolderPath('Desktop')) 'Spotify (Spicetify).lnk'),
+            (Join-Path ([Environment]::GetFolderPath('Programs')) 'Spotify (Spicetify).lnk')
         )
-        $leftovers += @(Get-ChildItem -Path $configDir -Filter 'lyrics-color-spotify*.ico' -ErrorAction SilentlyContinue | ForEach-Object { $_.FullName })
+        $leftovers += @(Get-ChildItem -Path $configDir -Filter 'spotify-lyrics-icon*.ico' -ErrorAction SilentlyContinue | ForEach-Object { $_.FullName })
         foreach ($leftover in $leftovers) {
             if (Test-Path $leftover) {
                 Remove-Item -Force -Path $leftover -Confirm:$false -ErrorAction SilentlyContinue
@@ -349,14 +411,15 @@ function Install-LyricsColor {
     }
 
     Write-Host ''
-    Write-Host 'Done. In Spotify, click the droplet button in the bottom bar (or profile menu > "Lyrics Color") to pick your colors.' -ForegroundColor Green
+    Write-Host "Done: $names." -ForegroundColor Green
+    foreach ($id in $chosen) { Write-Host "In Spotify, $($catalog[$id].Hint)" -ForegroundColor Green }
     if ($isStore) {
-        Write-Host 'After a Spotify update, open Spotify through the "Spotify (Lyrics Color)" shortcut; if the colors are gone, run this installer again.' -ForegroundColor Green
+        Write-Host 'After a Spotify update, open Spotify through the "Spotify (Spicetify)" shortcut; if the extensions are gone, run this installer again.' -ForegroundColor Green
     } else {
-        Write-Host 'After a Spotify update, the extension comes back at the next Windows logon. To have it back at once, run this installer again.' -ForegroundColor Green
+        Write-Host 'After a Spotify update, the extensions come back at the next Windows logon. To have them back at once, run this installer again.' -ForegroundColor Green
     }
 }
 
-$script:LyricsColorFailed = $false
-Install-LyricsColor
-if ($script:LyricsColorFailed -and $PSCommandPath) { exit 1 }
+$script:SpotifyLyricsFailed = $false
+Install-SpotifyLyrics
+if ($script:SpotifyLyricsFailed -and $PSCommandPath) { exit 1 }

@@ -27,6 +27,8 @@ jobs:
           node --check extension/lyricsColor.js
       - name: Extension logic
         run: node tests/extension.test.js
+      - name: Shared scripts are the family's version
+        run: node tests/shared-scripts.test.mjs
       - name: Simulated install and uninstall cycle
         run: bash tests/install-sh.test.sh
 

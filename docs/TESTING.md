@@ -48,7 +48,9 @@ For each simulated system (Linux, then macOS) it runs this cycle and checks ever
 3. uninstall: the extension is removed from the config and the file is deleted, and `spicetify restore` is **not** called;
 4. uninstall again: no error when nothing is left;
 5. install after uninstall: everything comes back;
-6. uninstall with the "installed by this installer" marker and `LYRICS_COLOR_REMOVE_SPICETIFY=no`: Spicetify is kept and `restore` is not called;
+6. uninstall with the "installed by this installer" marker and `SPOTIFY_LYRICS_REMOVE_SPICETIFY=no`: Spicetify is kept and `restore` is not called;
+6b. the marker of Lyrics Color 1.1.0 (`lyrics-color-installed-spicetify`) is renamed by the installer;
+6c. two extensions of the family, the second downloaded from a fake GitHub on disk: removing one keeps Spicetify and the other; removing the last one restores Spotify and deletes Spicetify;
 7. the same marker with a theme in the Spicetify config: Spicetify is kept;
 8. the same marker and nothing else in the config: `spicetify restore` is called and the Spicetify folder is deleted, with no question asked.
 
@@ -79,7 +81,7 @@ Run these after installing. Pick a song whose cover gives a strong color, such a
 | 7f | Select Black, change a color and the name, click "Save changes". Then click "Delete" | The starting preset takes the new name and colors; no extra preset is created. "Delete" removes the selected preset, the panel stays open, and the neighbouring preset becomes selected and applied. The last preset left cannot be deleted. "Save changes" only shows while the name or a color differs from the selected preset |
 | 7g | Try to save a preset with a name that exists, then with the exact colors of an existing preset | Both are refused, with a message saying why |
 | 7i | Click "Uninstall" at the bottom. Cancel. Click it again and confirm | A box opens in the middle with the panel dimmed behind it. Cancel changes nothing. Confirming erases the saved colors and presets (the panel returns to Gray) and shows two steps: close Spotify, then "Uninstall Lyrics Color" in the Start menu. Nothing is copied to the clipboard |
-| 7k | Close Spotify. In the Start menu, run "Uninstall Lyrics Color" | A window shows what was removed and waits for a key. Afterwards the extension, the icon, both "Spotify (Lyrics Color)" shortcuts, the Start menu entry and the three `lyrics-color-uninstall` files are gone |
+| 7k | Close Spotify. In the Start menu, run "Uninstall Lyrics Color" | A window shows what was removed and waits for a key. Afterwards the extension, the icon, both "Spotify (Spicetify)" shortcuts, the Start menu entry, `lyrics-color-uninstall.cmd` and `spotify-lyrics-uninstall.ps1` are gone (the last two stay while another extension of the family is installed) |
 | 7h | With lyrics showing, click "Save the album colors as a preset", at the top | A preset named after the album appears, with the colors the lyrics have when the switch is off. The colors in use do not change. Clicking again for the same album is refused |
 | 7j | Open the color picker, "Uninstall", click "Restore defaults" once, switch off and on | The panel never changes size. Only the presets part (the list and the form under it) may change its height |
 | 7c | Close the panel with the ×, open it again and click outside it | The panel closes both ways |
@@ -107,7 +109,7 @@ Run these after installing. Pick a song whose cover gives a strong color, such a
 
 1. **Clean.** Double-click `uninstall-spotify-lyrics-color.cmd`. Close Spotify.
 2. **Install.** Double-click `install-spotify-lyrics-color.cmd`, or paste the one-line command from the README in a normal PowerShell window.
-   - Expected: the installer says "Microsoft Store version detected", finishes with "Done", creates the shortcut "Spotify (Lyrics Color)" on the desktop and in the Start menu, and opens Spotify.
+   - Expected: the installer says "Microsoft Store version detected", finishes with "Done", creates the shortcut "Spotify (Spicetify)" on the desktop and in the Start menu, and opens Spotify.
 3. **Check.** Run the checklist. Open Spotify only through the shortcut.
 4. **Store-specific checks.**
    - Close Spotify and open it through the shortcut again: the panel is still there.
@@ -121,11 +123,11 @@ Run these after installing. Pick a song whose cover gives a strong color, such a
 1. **Prepare.** If you have the Store version, remove it (Settings > Apps > Spotify > Uninstall), install Spotify from https://www.spotify.com/download, open it, log in and close it.
 2. **Clean.** Double-click `uninstall-spotify-lyrics-color.cmd`.
 3. **Install.** Double-click `install-spotify-lyrics-color.cmd`, or use the one-line command.
-   - Expected: no Store warning, no "Spotify (Lyrics Color)" shortcut (one left from an earlier Store install is removed), a line saying the scheduled task was created, ends with "Done".
+   - Expected: no Store warning, no "Spotify (Spicetify)" shortcut (one left from an earlier Store install is removed), a line saying the scheduled task was created, ends with "Done".
 4. **Check.** Open Spotify from the Start menu and run the checklist.
-   - Repair task: in Task Scheduler there is "Lyrics Color - repair after Spotify update", running as you, at logon. `powershell -ExecutionPolicy Bypass -File "$env:APPDATA\spicetify\lyrics-color-repair.ps1" -DryRun` says "has not changed: nothing to do". After a real Spotify update, log out and in: within a minute Spotify reopens with the droplet button, and `lyrics-color-repair.log` has a line with the two versions.
+   - Repair task: in Task Scheduler there is "Spotify lyrics extensions - repair after Spotify update", running as you, at logon. `powershell -ExecutionPolicy Bypass -File "$env:APPDATA\spicetify\spotify-lyrics-repair.ps1" -DryRun` says "has not changed: nothing to do". After a real Spotify update, log out and in: within a minute Spotify reopens with the droplet button, and `spotify-lyrics-repair.log` has a line with the two versions.
 5. **Uninstall.** Double-click `uninstall-spotify-lyrics-color.cmd`.
-6. **Check.** No "Lyrics Color" item, album colors are back, and the repair task, `lyrics-color-repair.ps1` and its log are gone.
+6. **Check.** No "Lyrics Color" item, album colors are back, and the repair task, `spotify-lyrics-repair.ps1` and its log are gone (they stay while another extension of the family is installed).
 7. **Fresh machine check, if you can.** Repeat steps 3 and 4 on a Windows user that never had Spicetify, to test the part where the installer installs Spicetify.
 
 ### C-macOS
@@ -168,7 +170,7 @@ Two scripts in `tests/live/` drive the real Spotify on the machine they run on. 
 
 The test is split in two: `harness.mjs` (connecting, playing the song, putting things back) and `lyrics-color.section.mjs` (the checks). The harness is shared, unchanged, with the other extensions of the family, [Lyrics Study](https://github.com/LCP4CH3C0/spotify-lyrics-study) and [Audio Visualizer](https://github.com/LCP4CH3C0/spotify-lyrics-audiovisualizer), so their sections can run in one pass.
 
-**`install-repair.ps1`** runs the real installer, checks the files, the Start menu entry and the scheduled task, then simulates a Spotify update (`spicetify restore` puts back the original files and the backup version in the config is set to an older one) and starts the scheduled task itself, which must patch Spotify again. It also reinstalls Spotify in the same version with Spotify's own installer (`SpotifySetup.exe` from `download.scdn.co`, checked to be signed by Spotify AB) and checks that the task puts the extension back. Then it runs the installed copy of the uninstaller, checks that everything is gone, and installs again. The removal of Spicetify itself is not part of it: the test keeps the prototypes enabled, so the uninstaller keeps Spicetify.
+**`install-repair.ps1`** runs the real installer with the three extensions of the family: Lyrics Color from this repository, Lyrics Study and Audio Visualizer "downloaded" from a local copy of GitHub built from their clones next to this one (`SPOTIFY_LYRICS_RAW_BASE` points the installer at it). It checks the files, the Start menu entries, the one scheduled task, and that what Lyrics Color 1.1.0 left (its own task and copies) is gone. Then it simulates a Spotify update (`spicetify restore` puts back the original files and the backup version in the config is set to an older one) and starts the scheduled task itself, which must patch Spotify again. It also reinstalls Spotify in the same version with Spotify's own installer (`SpotifySetup.exe` from `download.scdn.co`, checked to be signed by Spotify AB) and checks that the task puts the extensions back. Then it runs the installed copy of the uninstaller for Lyrics Color alone (the other two and the task must stay), then for the other two (then everything shared must be gone), and installs the three again. The removal of Spicetify itself is not part of it: the test sets `SPOTIFY_LYRICS_REMOVE_SPICETIFY=no`. The simulated cycle in Level 1 covers that part.
 
 ## Results
 
@@ -189,6 +191,7 @@ One line per test run. Add yours through a pull request.
 | C-Windows, live automated (`run-live.ps1`) | 2026-12-21 | Spotify 1.3.14.3042 (spotify.com), Spicetify 2.46.7, Windows 11 | Pass, 19 of 19 | Lyrics Color together with Lyrics Study and Audio Visualizer in the real app (9 of 19 checks are Lyrics Color's; run alone, 9 of 9). Found on the way: the window covered by another one stops drawing, which made the hover and the visualizer look broken (the script now starts Spotify with the switches that keep it drawing); Bohemian Rhapsody has no audio analysis in Spotify, so it cannot be the test song. |
 | C-Windows, install, update repair, uninstall (`install-repair.ps1`) | 2026-12-21 | Same | Pass, 29 of 29 | Run without administrator rights. The scheduled task, started after a simulated update with Spotify closed, patched Spotify again, wrote "Result: done" and left Spotify closed. The uninstaller removed the task, the copies and the Start menu entry and kept Spicetify with the prototypes. A real update by Spotify's own updater has not been seen yet. |
 | C-Windows, `install-repair.ps1` with the reinstall | 2026-12-21 | Same | Pass, 33 of 33 | Spotify's own installer, run over a patched Spotify of the same version, put `xpui.spa` back and left the patched `xpui` folder: Spotify loaded the original, Spicetify and the extension were gone, and the repair task did nothing because the version had not changed. Fixed in `repair.ps1` (it now also looks for `xpui.spa`) and checked again in the real app. An update in that same state (original `xpui.spa` beside the old folder, older backup version) was repaired by `spicetify backup apply`. A downgrade to test Spotify's own updater was not possible: Spotify's CDN refuses old installers (403). |
+| C-Windows, `install-repair.ps1`, shared installer (1.2.0) | 2026-12-21 | Same | Pass, 40 of 40 | Started from a 1.1.0 install: the installer removed the old task and copies and renamed the Spicetify marker. The three extensions installed together, one task repaired all three after the simulated update and after the reinstall with Spotify's installer. Uninstalling Lyrics Color alone kept the other two loaded in Spotify and the task in place; uninstalling the other two removed the task, the copies, the launchers and the Start menu entries. |
 | B-macOS | | | Not tested yet | |
 | B-Linux | | | Not tested yet | |
 | C-macOS | | | Not tested yet | |

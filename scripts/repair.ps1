@@ -1,27 +1,30 @@
-# Lyrics Color: put the extension back after a Spotify update (Windows, spotify.com version).
+# Put the Spotify lyrics extensions back after a Spotify update (Windows, spotify.com
+# version). Shared by Lyrics Color, Lyrics Study and Audio Visualizer: every repository
+# has the same file.
 #
-# Every Spotify update replaces the files Spicetify changed, so the extension is gone
+# Every Spotify update replaces the files Spicetify changed, so the extensions are gone
 # until "spicetify backup apply" runs again. The installer saves a copy of this script
-# next to the Spicetify config and registers a scheduled task, "Lyrics Color - repair
-# after Spotify update", that runs it hidden 30 seconds after you log in to Windows.
+# next to the Spicetify config as spotify-lyrics-repair.ps1 and registers one scheduled
+# task, "Spotify lyrics extensions - repair after Spotify update", that runs it hidden
+# 30 seconds after you log in to Windows.
 #
-# It does something only when Spotify lost the changes:
+# It does something only when one of the extensions is enabled and Spotify lost the
+# changes:
 #   - Spotify was updated: the version of Spotify.exe is not the version of the backup
 #     Spicetify made. It runs "spicetify backup apply";
 #   - Spotify was reinstalled or repaired in the same version: its original interface
 #     file, Apps\xpui.spa, is back (Spicetify replaces it with a folder). It runs
 #     "spicetify apply", since the backup of that version is still good.
 # Otherwise it exits at once. When it acts, it writes one line to
-# lyrics-color-repair.log next to the Spicetify config.
+# spotify-lyrics-repair.log next to the Spicetify config.
 #
-# The Microsoft Store version does not need it: its "Spotify (Lyrics Color)" shortcut
+# The Microsoft Store version does not need it: its "Spotify (Spicetify)" shortcut
 # starts Spotify through "spicetify auto", which does the same on every start.
 #
 # -DryRun says what it would do and changes nothing.
-
 param([switch]$DryRun)
 
-function Repair-LyricsColor {
+function Repair-SpotifyLyrics {
     $spicetify = $null
     $cmd = Get-Command spicetify -ErrorAction SilentlyContinue
     if ($cmd) { $spicetify = $cmd.Source }
@@ -45,11 +48,11 @@ function Repair-LyricsColor {
     }
     # No backup yet means Spicetify was never applied: not ours to start.
     if (-not $backupVersion) { return 'Spicetify has no backup: nothing to do.' }
-    # The extension was removed by hand: leave Spotify alone.
-    if (((& $spicetify config extensions) -join ' ') -notmatch 'lyricsColor\.js') { return 'Lyrics Color is not enabled: nothing to do.' }
+    # None of the extensions is enabled (removed by hand): leave Spotify alone.
+    if (((& $spicetify config extensions) -join ' ') -notmatch '(lyricsColor|lyricsStudy|audioVisualizer)\.js') { return 'None of the Spotify lyrics extensions is enabled: nothing to do.' }
     $sameVersion = ($backupVersion -eq $spotifyVersion -or $backupVersion.StartsWith("$spotifyVersion."))
     # The official Spotify installer puts xpui.spa back and leaves Spicetify's folder
-    # beside it; Spotify then loads the original file and the extension is gone.
+    # beside it; Spotify then loads the original file and the extensions are gone.
     $original = Test-Path (Join-Path (Split-Path -Parent $spotifyExe) 'Apps\xpui.spa')
     if ($sameVersion -and -not $original) {
         return "Spotify $spotifyVersion has not changed: nothing to do."
@@ -64,18 +67,18 @@ function Repair-LyricsColor {
     }
     if ($DryRun) { return "Would act. $plan" }
 
-    # An open Spotify is restarted with the extension. A closed one stays closed.
+    # An open Spotify is restarted with the extensions. A closed one stays closed.
     $running = [bool](Get-Process -Name Spotify -ErrorAction SilentlyContinue)
     if (-not $running) { $commands += '--no-restart' }
     $output = & $spicetify @commands 2>&1
     $result = if ($LASTEXITCODE -eq 0) { 'done' } else { "failed (exit code $LASTEXITCODE): $(($output | Select-Object -Last 3) -join ' | ')" }
 
-    $log = Join-Path (Split-Path -Parent $configFile) 'lyrics-color-repair.log'
+    $log = Join-Path (Split-Path -Parent $configFile) 'spotify-lyrics-repair.log'
     $lines = @(Get-Content -Path $log -ErrorAction SilentlyContinue | Select-Object -Last 49)
     $lines += "$(Get-Date -Format 'yyyy-MM-dd HH:mm') $plan Result: $result"
     Set-Content -Path $log -Value $lines -Encoding UTF8
     return "$plan Result: $result"
 }
 
-$message = Repair-LyricsColor
+$message = Repair-SpotifyLyrics
 if ($DryRun) { Write-Host $message }

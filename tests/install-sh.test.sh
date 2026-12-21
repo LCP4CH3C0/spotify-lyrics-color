@@ -18,6 +18,14 @@ ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 TMP="$(mktemp -d)"
 trap 'rm -rf "$TMP"' EXIT
 
+# A fake GitHub for the extensions of the other repositories (file:// URLs).
+RAW="$TMP/raw"
+mkdir -p "$RAW/LCP4CH3C0/spotify-lyrics-study/main/extension"
+printf '// fake Lyrics Study\n' > "$RAW/LCP4CH3C0/spotify-lyrics-study/main/extension/lyricsStudy.js"
+# Git Bash: curl wants file:///C:/..., not the /tmp path of the shell.
+RAW_URL="file://$RAW"
+if W="$(cd "$RAW" && pwd -W 2>/dev/null)"; then RAW_URL="file:///$W"; fi
+
 REAL_UNAME="$(command -v uname)"
 export REAL_UNAME
 STUB_DIR="$TMP/bin"
@@ -82,7 +90,8 @@ run_cycle() {
   check 'installer exits with success' "[ $code -eq 0 ]"
   check 'extension file is copied' "[ -f '$ext' ]"
   check 'copied file matches the repository file' "cmp -s '$ext' '$ROOT/extension/lyricsColor.js'"
-  check 'a copy of the uninstaller is left next to the config' "cmp -s '$HOME/.config/spicetify/lyrics-color-uninstall.sh' '$ROOT/scripts/uninstall.sh'"
+  check 'a copy of the uninstaller is left next to the config' "cmp -s '$HOME/.config/spicetify/spotify-lyrics-uninstall.sh' '$ROOT/scripts/uninstall.sh'"
+  check 'with lyrics-color-uninstall.sh, the name the panel gives' "grep -q 'spotify-lyrics-uninstall.sh\" lyricsColor' '$HOME/.config/spicetify/lyrics-color-uninstall.sh'"
   check 'extension is enabled in the config' "grep -q -x 'config extensions lyricsColor.js' '$STUB_LOG'"
   check 'Spotify is patched with backup apply' "grep -q -x 'backup apply' '$STUB_LOG'"
   check 'installer never calls restore' "! grep -q 'restore' '$STUB_LOG'"
@@ -93,12 +102,12 @@ run_cycle() {
   check 'second run exits with success' "[ $code -eq 0 ]"
   check 'extension is not enabled twice' "[ \"\$(grep -c -x 'config extensions lyricsColor.js' '$STUB_LOG')\" = '1' ]"
 
-  echo '--- uninstall'
-  bash "$ROOT/scripts/uninstall.sh" > "$work/uninstall1.txt" 2>&1; code=$?
+  echo '--- uninstall, through lyrics-color-uninstall.sh'
+  bash "$HOME/.config/spicetify/lyrics-color-uninstall.sh" > "$work/uninstall1.txt" 2>&1; code=$?
   check 'uninstaller exits with success' "[ $code -eq 0 ]"
   check 'extension is removed from the config' "grep -q -x 'config extensions lyricsColor.js-' '$STUB_LOG'"
   check 'extension file is deleted' "[ ! -f '$ext' ]"
-  check 'the uninstaller copy is deleted' "[ ! -f '$HOME/.config/spicetify/lyrics-color-uninstall.sh' ]"
+  check 'the uninstaller copies are deleted' "[ ! -f '$HOME/.config/spicetify/lyrics-color-uninstall.sh' ] && [ ! -f '$HOME/.config/spicetify/spotify-lyrics-uninstall.sh' ]"
   check 'uninstaller does not restore the whole Spicetify setup' "! grep -q 'restore' '$STUB_LOG'"
 
   echo '--- uninstall again (nothing left)'
@@ -110,10 +119,10 @@ run_cycle() {
   check 'reinstall exits with success' "[ $code -eq 0 ]"
   check 'extension file is back' "[ -f '$ext' ]"
 
-  echo '--- Spicetify that came with the installer: kept when LYRICS_COLOR_REMOVE_SPICETIFY=no'
-  local marker="$HOME/.config/spicetify/lyrics-color-installed-spicetify"
+  echo '--- Spicetify that came with the installer: kept when SPOTIFY_LYRICS_REMOVE_SPICETIFY=no'
+  local marker="$HOME/.config/spicetify/spotify-lyrics-installed-spicetify"
   : > "$marker"
-  LYRICS_COLOR_REMOVE_SPICETIFY=no bash "$ROOT/scripts/uninstall.sh" > "$work/uninstall3.txt" 2>&1; code=$?
+  SPOTIFY_LYRICS_REMOVE_SPICETIFY=no bash "$ROOT/scripts/uninstall.sh" > "$work/uninstall3.txt" 2>&1; code=$?
   check 'uninstaller exits with success' "[ $code -eq 0 ]"
   check 'Spotify is not restored' "! grep -q 'restore' '$STUB_LOG'"
   check 'the Spicetify folder stays' "[ -d '$HOME/.config/spicetify' ]"
@@ -126,6 +135,33 @@ run_cycle() {
   check 'uninstaller exits with success' "[ $code -eq 0 ]"
   check 'Spotify is not restored' "! grep -q 'restore' '$STUB_LOG'"
   check 'the Spicetify folder stays' "[ -d '$HOME/.config/spicetify' ]"
+
+  echo '--- marker of Lyrics Color 1.1.0: renamed by the installer'
+  rm -f "$marker"
+  : > "$HOME/.config/spicetify/lyrics-color-installed-spicetify"
+  bash "$ROOT/scripts/install.sh" > "$work/install6.txt" 2>&1
+  check 'the old marker becomes the shared one' "[ -f '$marker' ] && [ ! -f '$HOME/.config/spicetify/lyrics-color-installed-spicetify' ]"
+
+  echo '--- two extensions of the family (the other one downloaded)'
+  : > "$STUB_LOG"
+  SPOTIFY_LYRICS_EXTENSIONS='lyricsColor,lyricsStudy' SPOTIFY_LYRICS_RAW_BASE="$RAW_URL" \
+    bash "$ROOT/scripts/install.sh" > "$work/install7.txt" 2>&1; code=$?
+  check 'installer exits with success' "[ $code -eq 0 ]"
+  check 'the other extension is downloaded from its repository' "cmp -s '$HOME/.config/spicetify/Extensions/lyricsStudy.js' '$RAW/LCP4CH3C0/spotify-lyrics-study/main/extension/lyricsStudy.js'"
+  check 'both are enabled, Lyrics Color only once' "grep -q -x 'config extensions lyricsStudy.js' '$STUB_LOG' && [ \"\$(grep -c -x 'lyricsColor.js' '$STUB_STATE')\" = '1' ]"
+  check 'each one has its uninstall script' "[ -f '$HOME/.config/spicetify/lyrics-color-uninstall.sh' ] && [ -f '$HOME/.config/spicetify/lyrics-study-uninstall.sh' ]"
+  if [ "$code" -ne 0 ]; then echo 'Installer output:'; cat "$work/install7.txt"; fi
+  printf 'current_theme = \nextensions = lyricsColor.js|lyricsStudy.js\ncustom_apps = \n' > "$HOME/.config/spicetify/config-xpui.ini"
+  bash "$HOME/.config/spicetify/lyrics-color-uninstall.sh" > "$work/uninstall6.txt" 2>&1 < /dev/null; code=$?
+  check 'removing one exits with success' "[ $code -eq 0 ]"
+  check 'Spicetify stays while the other one uses it' "! grep -q 'restore' '$STUB_LOG' && grep -q 'Lyrics Study still uses it' '$work/uninstall6.txt'"
+  check 'the other one is untouched' "[ -f '$HOME/.config/spicetify/Extensions/lyricsStudy.js' ] && grep -q -x 'lyricsStudy.js' '$STUB_STATE'"
+  check 'the shared uninstaller stays' "[ -f '$HOME/.config/spicetify/spotify-lyrics-uninstall.sh' ] && [ ! -f '$HOME/.config/spicetify/lyrics-color-uninstall.sh' ]"
+  printf 'current_theme = \nextensions = lyricsStudy.js\ncustom_apps = \n' > "$HOME/.config/spicetify/config-xpui.ini"
+  bash "$HOME/.config/spicetify/lyrics-study-uninstall.sh" > "$work/uninstall7.txt" 2>&1 < /dev/null; code=$?
+  check 'removing the last one exits with success' "[ $code -eq 0 ]"
+  check 'then Spicetify goes: Spotify restored, folder deleted' "grep -q -x 'restore' '$STUB_LOG' && [ ! -d '$HOME/.config/spicetify' ]"
+  mkdir -p "$HOME/.config/spicetify"
 
   echo '--- Spicetify that came with the installer: removed without a question'
   bash "$ROOT/scripts/install.sh" > "$work/install4.txt" 2>&1
