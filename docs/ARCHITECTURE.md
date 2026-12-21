@@ -195,6 +195,7 @@ scripts/uninstall.ps1, .sh      uninstallers
 scripts/repair.ps1              Windows: re-applies Spicetify after a Spotify update (run by a scheduled task)
 install-spotify-lyrics-color.cmd, uninstall-spotify-lyrics-color.cmd      double-click wrappers for Windows (install-spotify-lyrics-color.cmd also works alone: it fetches the script)
 tests/install-sh.test.sh        simulated install and uninstall cycle
+tests/live/                     Windows only, not in CI: live tests in the real Spotify (run-live.ps1) and of the installer, the repair task and the uninstaller (install-repair.ps1)
 docs/TESTING.md                 test flows and results
 docs/ARCHITECTURE.md            this file
 CONTRIBUTING.md                 how to report results and bugs, and how to send changes

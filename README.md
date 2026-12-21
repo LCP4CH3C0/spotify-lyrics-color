@@ -211,7 +211,9 @@ These variable names are internal to Spotify. They have been stable for a long t
 
 ## Tested with
 
-The three Windows setups have been tested, on one Windows 11 machine with Spotify 1.3.12 and Spicetify 2.46.7. macOS and Linux have not.
+The three Windows setups have been tested, on one Windows 11 machine (25H2, build 26200) with Spotify 1.3.12 and Spicetify 2.46.7. The spotify.com version was tested again with Spotify 1.3.14 and Spicetify 2.46.7, including the repair after an update. macOS and Linux have not.
+
+What decides whether it works is mostly the **Spotify version**, because Spotify can rename the internal names the extension relies on in any release, and the Spicetify version, which must support that Spotify. The Windows version matters little: Spicetify runs on Windows 10 and 11, and nothing in the extension depends on the Windows build. A Spotify newer than the one listed here will most likely work; if it does not, please [open an issue](CONTRIBUTING.md) with your Spotify version.
 
 | Setup | Status |
 |---|---|
@@ -314,7 +316,7 @@ O meu problema era mais específico: só a tela de letras, para conseguir estuda
 
 **Onde funciona**
 
-Os três cenários do Windows foram testados: Spotify de spotify.com, Spotify da Microsoft Store e web player.
+Os três cenários do Windows foram testados: Spotify de spotify.com, Spotify da Microsoft Store e web player, no Windows 11 (25H2), com o Spotify 1.3.12 e o Spicetify 2.46.7. A versão de spotify.com foi testada de novo com o Spotify 1.3.14, incluindo o reparo depois de uma atualização. O que mais pesa é a versão do Spotify, porque ela pode mudar os nomes internos que a extensão usa. A versão do Windows quase não influencia.
 
 - **Windows, com o Spotify baixado de spotify.com:** é o ambiente para o qual o projeto foi feito, e o recomendado. Instala uma vez e usa o Spotify normalmente.
 - **Windows, com o Spotify da Microsoft Store:** funciona bem, com um detalhe: o Spotify precisa ser aberto pelo atalho "Spotify (Lyrics Color)" que o instalador cria.
