@@ -153,7 +153,7 @@ flowchart TD
     I --> J[spicetify backup apply, falling back to apply]
     J --> K{Windows Store version?}
     K -->|yes| L[Create the desktop shortcut and start Spotify through it]
-    K -->|no| N[Remove a shortcut left from an earlier Store install]
+    K -->|no| N[Remove a shortcut left from an earlier Store install; Windows: register the repair task]
     N --> M[Done]
     L --> M
 ```
@@ -165,6 +165,7 @@ Design choices worth knowing:
 - **Idempotent.** Running the installer twice does not enable the extension twice. This is also what makes "run the installer again" the answer after a Spotify update.
 - **Safe under `iex`.** The PowerShell script is wrapped in a function and never calls `exit`, so the one-command install cannot close your terminal window.
 - **Updates are a reinstall.** There is no updater. A new version is installed by running the installer again, which overwrites the extension file in place. Settings live in Spotify's local storage, outside that file, so they survive. The extension never checks for updates, because that would need a network request.
+- **Repair after Spotify updates (Windows, spotify.com version).** A Spotify update replaces the patched files, and the extension cannot notice, because after an update it is not loaded at all. So the repair has to come from outside Spotify. The installer copies `scripts/repair.ps1` next to the Spicetify config as `lyrics-color-repair.ps1` and registers a scheduled task that runs it hidden, 30 seconds after logon (late enough for a Spotify that starts with Windows). The script compares the version of `Spotify.exe` with the `[Backup] version` in `config-xpui.ini`; when they differ it runs `spicetify backup apply`. When they are the same but `Apps\xpui.spa` is back, Spotify was reinstalled in the same version: Spotify's own installer puts the original `xpui.spa` back and leaves Spicetify's `xpui` folder beside it, and Spotify then loads the original file, so the version alone would miss it; the backup of that version is still good, and it runs `spicetify apply`. Either way it restarts Spotify if it was open, leaves it closed otherwise, and logs one line. It also does nothing when `lyricsColor.js` is not in the enabled extensions. The task runs as the user with limited rights; a logon task for one's own account needs no administrator. A logon task was chosen over a startup-folder entry or a `Run` registry key because it can wait for Spotify and is listed, with a description, in Task Scheduler. The Store version has no task, since `spicetify auto` in its shortcut does the same on every start. `repair.ps1 -DryRun` prints what it would do and changes nothing.
 - **The Store shortcut icon.** The shortcut needs an icon, and the Store app's folder name changes with every Spotify update. The installer builds one `.ico` in the Spicetify config folder from the logo images that ship with the installed app, one drawing per size. In those images the green circle touches the edges, which looks cut on a shortcut, so sizes from 32 pixels up are redrawn slightly smaller with a margin. The file name ends in a short fingerprint of the content, because Windows caches icons by path and would keep showing an old drawing; older icon files are deleted.
 - **Uninstall leaves nothing behind, without breaking other setups.** The uninstallers always remove this extension and its files. When the installer was the one that installed Spicetify, it leaves a marker file (`lyrics-color-installed-spicetify`), and the uninstaller then runs `spicetify restore` and deletes Spicetify too, without asking. It does not do so when the Spicetify config shows a theme, a custom app or another extension, and it deletes nothing if the restore fails, because Spicetify holds the only copy of the original Spotify files. Without the marker, Spicetify was there before, so it is never touched and other themes and extensions stay.
 
@@ -181,6 +182,7 @@ No Spicetify here. [Stylus](https://github.com/openstyles/stylus) is a browser e
 | The extension file | Spicetify's `Extensions` folder |
 | Which extensions are on | `config-xpui.ini` in the Spicetify config folder |
 | Spotify's original interface | Spicetify's `Backup` folder |
+| The repair after Spotify updates (Windows) | Task Scheduler, "Lyrics Color - repair after Spotify update"; `lyrics-color-repair.ps1` and `.log` in the Spicetify config folder |
 
 ## Repository layout
 
@@ -190,6 +192,7 @@ userstyle/lyrics-color.user.css web player version for Stylus
 scripts/install.ps1             Windows installer
 scripts/install.sh              macOS and Linux installer
 scripts/uninstall.ps1, .sh      uninstallers
+scripts/repair.ps1              Windows: re-applies Spicetify after a Spotify update (run by a scheduled task)
 install-spotify-lyrics-color.cmd, uninstall-spotify-lyrics-color.cmd      double-click wrappers for Windows (install-spotify-lyrics-color.cmd also works alone: it fetches the script)
 tests/install-sh.test.sh        simulated install and uninstall cycle
 docs/TESTING.md                 test flows and results
@@ -204,7 +207,7 @@ SECURITY.md                     everything the code and installers touch
 ## What can break, and why
 
 - **Spotify renames the variables.** The whole project depends on five internal names. If Spotify changes them, the rule stops matching and the album color returns. The fix is to update the names in two files, the extension and the userstyle. Nothing else can break silently in that way.
-- **Spotify updates.** They remove the Spicetify modification until apply is run again. This is a property of how Spicetify works, not of this extension.
+- **Spotify updates.** They remove the Spicetify modification until apply is run again. This is a property of how Spicetify works, not of this extension. On Windows with the spotify.com version the repair task does it at the next logon; elsewhere, running the installer again does.
 - **Spicetify lags behind Spotify.** A new Spotify release can be newer than the latest Spicetify supports. Updating Spicetify, or waiting for its next release, is the fix.
 - **Spicetify changes its APIs.** The extension uses four small, long-standing ones (local storage, menu, popup, bottom bar button) to keep this risk low.
 

@@ -121,10 +121,11 @@ Run these after installing. Pick a song whose cover gives a strong color, such a
 1. **Prepare.** If you have the Store version, remove it (Settings > Apps > Spotify > Uninstall), install Spotify from https://www.spotify.com/download, open it, log in and close it.
 2. **Clean.** Double-click `uninstall-spotify-lyrics-color.cmd`.
 3. **Install.** Double-click `install-spotify-lyrics-color.cmd`, or use the one-line command.
-   - Expected: no Store warning, no "Spotify (Lyrics Color)" shortcut (one left from an earlier Store install is removed), ends with "Done".
+   - Expected: no Store warning, no "Spotify (Lyrics Color)" shortcut (one left from an earlier Store install is removed), a line saying the scheduled task was created, ends with "Done".
 4. **Check.** Open Spotify from the Start menu and run the checklist.
+   - Repair task: in Task Scheduler there is "Lyrics Color - repair after Spotify update", running as you, at logon. `powershell -ExecutionPolicy Bypass -File "$env:APPDATA\spicetify\lyrics-color-repair.ps1" -DryRun` says "has not changed: nothing to do". After a real Spotify update, log out and in: within a minute Spotify reopens with the droplet button, and `lyrics-color-repair.log` has a line with the two versions.
 5. **Uninstall.** Double-click `uninstall-spotify-lyrics-color.cmd`.
-6. **Check.** No "Lyrics Color" item, album colors are back.
+6. **Check.** No "Lyrics Color" item, album colors are back, and the repair task, `lyrics-color-repair.ps1` and its log are gone.
 7. **Fresh machine check, if you can.** Repeat steps 3 and 4 on a Windows user that never had Spicetify, to test the part where the installer installs Spicetify.
 
 ### C-macOS

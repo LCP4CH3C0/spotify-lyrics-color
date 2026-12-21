@@ -8,6 +8,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Added
 
+- Windows, Spotify from spotify.com: after a Spotify update the extension comes back by itself at the next logon. The installer registers a scheduled task, "Lyrics Color - repair after Spotify update", that runs `spicetify backup apply` when the Spotify version differs from the one Spicetify patched, and `spicetify apply` when Spotify was reinstalled in the same version (its original files are back). Otherwise it does nothing. The uninstaller removes it.
 - The droplet button in the bottom bar is shown as on (green, with a dot under it) while the custom colors are on.
 
 ## [1.0.0] - 2026-12-09

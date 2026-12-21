@@ -1,6 +1,7 @@
 # Lyrics Color uninstaller for Windows.
 #
 # Disables the extension and deletes its files: the extension, the icon, the shortcuts,
+# the scheduled task that repairs it after Spotify updates with its script and log,
 # and this uninstaller's installed copy with its Start menu entry.
 #
 # Spicetify itself:
@@ -74,7 +75,7 @@ function Uninstall-LyricsColor {
     }
 
     if ($configDir) {
-        $targets = @((Join-Path $configDir "Extensions\$extensionFile"), (Join-Path $configDir 'lyrics-color-uninstall.ps1'))
+        $targets = @((Join-Path $configDir "Extensions\$extensionFile"), (Join-Path $configDir 'lyrics-color-uninstall.ps1'), (Join-Path $configDir 'lyrics-color-repair.ps1'), (Join-Path $configDir 'lyrics-color-repair.log'))
         # The icon file has a fingerprint in its name (see install.ps1).
         $targets += @(Get-ChildItem -Path $configDir -Filter 'lyrics-color-spotify*.ico' -ErrorAction SilentlyContinue | ForEach-Object { $_.FullName })
         foreach ($target in $targets) {
@@ -82,6 +83,17 @@ function Uninstall-LyricsColor {
                 Remove-Item -Force -Path $target -Confirm:$false
                 Write-Host "Removed $target"
             }
+        }
+    }
+
+    # The task that put the extension back after Spotify updates (see repair.ps1).
+    $repairTask = 'Lyrics Color - repair after Spotify update'
+    if (Get-ScheduledTask -TaskName $repairTask -ErrorAction SilentlyContinue) {
+        try {
+            Unregister-ScheduledTask -TaskName $repairTask -Confirm:$false -ErrorAction Stop
+            Write-Host "Removed the scheduled task '$repairTask'"
+        } catch {
+            Write-Host "Could not remove the scheduled task '$repairTask' ($($_.Exception.Message)). Delete it in Task Scheduler." -ForegroundColor Yellow
         }
     }
 

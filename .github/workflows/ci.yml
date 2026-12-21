@@ -39,7 +39,7 @@ jobs:
         shell: pwsh
         run: |
           $failed = $false
-          foreach ($file in 'scripts/install.ps1', 'scripts/uninstall.ps1') {
+          foreach ($file in 'scripts/install.ps1', 'scripts/uninstall.ps1', 'scripts/repair.ps1') {
             $errors = $null
             [void][System.Management.Automation.Language.Parser]::ParseFile((Resolve-Path $file), [ref]$null, [ref]$errors)
             if ($errors.Count -gt 0) { $errors | ForEach-Object { Write-Host "$file : $($_.Message)" }; $failed = $true }

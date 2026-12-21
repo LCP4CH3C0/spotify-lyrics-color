@@ -11,6 +11,9 @@
 #   - leaves a copy of the uninstaller next to the Spicetify config and an "Uninstall
 #     Lyrics Color" entry in the Start menu, so that uninstalling needs neither this
 #     folder nor a terminal;
+#   - on the spotify.com version, saves repair.ps1 next to the Spicetify config and
+#     registers a scheduled task that runs it at logon, to put the extension back
+#     after a Spotify update;
 #   - patches Spotify (spicetify backup apply);
 #   - on the Microsoft Store version, creates a desktop shortcut that starts the patched Spotify.
 #
@@ -152,6 +155,39 @@ function Install-LyricsColor {
             $entry.Save()
         } catch {
             Write-Host "Could not create the Start menu entry for uninstalling: $($_.Exception.Message)" -ForegroundColor Yellow
+        }
+    }
+
+    # After every Spotify update the extension is gone until Spicetify applies again.
+    # On the spotify.com version a scheduled task does that at the next Windows logon,
+    # and only when Spotify really was updated (see repair.ps1). The Store version does
+    # not need it: its shortcut starts Spotify through "spicetify auto". The task runs
+    # as you, with no administrator rights, and the uninstaller removes it.
+    $repairTask = 'Lyrics Color - repair after Spotify update'
+    $repairTarget = Join-Path $configDir 'lyrics-color-repair.ps1'
+    if ($isStore) {
+        # Left from an install on the spotify.com version.
+        Unregister-ScheduledTask -TaskName $repairTask -Confirm:$false -ErrorAction SilentlyContinue
+        Remove-Item -Force -Path $repairTarget -Confirm:$false -ErrorAction SilentlyContinue
+    } else {
+        $localRepair = if ($PSScriptRoot) { Join-Path $PSScriptRoot 'repair.ps1' } else { $null }
+        try {
+            if ($localRepair -and (Test-Path $localRepair)) {
+                Copy-Item -Path $localRepair -Destination $repairTarget -Force
+            } else {
+                Invoke-WebRequest -UseBasicParsing "https://raw.githubusercontent.com/$repo/$branch/scripts/repair.ps1" -OutFile $repairTarget
+            }
+            $user = "$env:USERDOMAIN\$env:USERNAME"
+            $trigger = New-ScheduledTaskTrigger -AtLogOn -User $user
+            $trigger.Delay = 'PT30S' # after Spotify, when it starts with Windows
+            $action = New-ScheduledTaskAction -Execute 'powershell.exe' -Argument "-NoProfile -NonInteractive -WindowStyle Hidden -ExecutionPolicy Bypass -File `"$repairTarget`""
+            $principal = New-ScheduledTaskPrincipal -UserId $user -LogonType Interactive -RunLevel Limited
+            $taskSettings = New-ScheduledTaskSettingsSet -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries -ExecutionTimeLimit (New-TimeSpan -Minutes 5)
+            Register-ScheduledTask -TaskName $repairTask -Description 'Puts the Lyrics Color extension back after a Spotify update. Does nothing when Spotify was not updated. Removed by "Uninstall Lyrics Color".' -Trigger $trigger -Action $action -Principal $principal -Settings $taskSettings -Force -ErrorAction Stop | Out-Null
+            Write-Step 'Scheduled task created: after a Spotify update, the extension comes back at the next Windows logon.'
+        } catch {
+            Write-Host "Could not set up the repair after Spotify updates: $($_.Exception.Message)" -ForegroundColor Yellow
+            Write-Host 'Everything else works. After a Spotify update, run this installer again.' -ForegroundColor Yellow
         }
     }
 
@@ -314,7 +350,11 @@ function Install-LyricsColor {
 
     Write-Host ''
     Write-Host 'Done. In Spotify, click the droplet button in the bottom bar (or profile menu > "Lyrics Color") to pick your colors.' -ForegroundColor Green
-    Write-Host 'After a Spotify update, run this installer again.' -ForegroundColor Green
+    if ($isStore) {
+        Write-Host 'After a Spotify update, open Spotify through the "Spotify (Lyrics Color)" shortcut; if the colors are gone, run this installer again.' -ForegroundColor Green
+    } else {
+        Write-Host 'After a Spotify update, the extension comes back at the next Windows logon. To have it back at once, run this installer again.' -ForegroundColor Green
+    }
 }
 
 $script:LyricsColorFailed = $false

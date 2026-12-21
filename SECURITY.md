@@ -7,7 +7,8 @@ The whole project is small on purpose. The files that matter:
 | File | Size | What to look for |
 |---|---|---|
 | `extension/lyricsColor.js` | about 1040 lines | The code that runs inside Spotify |
-| `scripts/install.ps1` | about 315 lines | Windows installer |
+| `scripts/install.ps1` | about 355 lines | Windows installer |
+| `scripts/repair.ps1` | about 70 lines | Windows, spotify.com version: re-applies Spicetify after a Spotify update. The installer copies it next to the Spicetify config as `lyrics-color-repair.ps1` and runs it from a scheduled task at logon |
 | `scripts/install.sh` | about 140 lines | macOS and Linux installer |
 | `scripts/uninstall.ps1`, `scripts/uninstall.sh` | about 150 and 90 lines | Uninstallers. The installer also leaves a copy next to the Spicetify config (`lyrics-color-uninstall.ps1` or `.sh`) and, on Windows, a launcher (`lyrics-color-uninstall.cmd`) with a Start menu entry "Uninstall Lyrics Color" |
 | `userstyle/lyrics-color.user.css` | about 20 lines | Web player version, CSS only |
@@ -39,7 +40,8 @@ In order:
    It also leaves a copy of the uninstaller next to the Spicetify config and, on Windows, a Start menu entry that runs it, so uninstalling does not need the project folder.
 5. Runs `spicetify config extensions lyricsColor.js`.
 6. Runs `spicetify backup apply`. This is the step that modifies Spotify's local files; Spicetify keeps a backup of the originals.
-7. Windows with the Microsoft Store version only: creates the shortcut "Spotify (Lyrics Color)" on the desktop and in the Start menu. It runs `spicetify auto`. With the spotify.com version, a shortcut and icon left from an earlier Store install are deleted instead.
+7. Windows with the spotify.com version only: copies `repair.ps1` next to the Spicetify config and registers a scheduled task, "Lyrics Color - repair after Spotify update". The task runs that script hidden, as you and without administrator rights, 30 seconds after you log in. The script reads two version numbers (`Spotify.exe` and the `[Backup]` entry of `config-xpui.ini`) and the list of enabled extensions; it also checks whether Spotify's original interface file, `Apps\xpui.spa`, is back. When Lyrics Color is enabled and the versions differ, it runs `spicetify backup apply`; when the version is the same but `xpui.spa` is back (Spotify was reinstalled), it runs `spicetify apply`. Either way it adds one line to `lyrics-color-repair.log`, and otherwise it exits doing nothing. It contacts no address.
+8. Windows with the Microsoft Store version only: creates the shortcut "Spotify (Lyrics Color)" on the desktop and in the Start menu. It runs `spicetify auto`. With the spotify.com version, a shortcut and icon left from an earlier Store install are deleted instead.
 
 Those two addresses are the only places the installer contacts. It sends nothing about you or your machine.
 
@@ -52,12 +54,13 @@ Files and settings it changes:
 | Spotify's interface files | patched by Spicetify, with a backup |
 | A copy of the uninstaller: `lyrics-color-uninstall.ps1` and its launcher `lyrics-color-uninstall.cmd` on Windows, `lyrics-color-uninstall.sh` on macOS and Linux | The Spicetify config folder |
 | The Start menu entry "Uninstall Lyrics Color" | Windows only |
+| The scheduled task "Lyrics Color - repair after Spotify update", its script `lyrics-color-repair.ps1` and, after its first repair, `lyrics-color-repair.log` (at most 50 lines) | Task Scheduler and the Spicetify config folder; Windows, spotify.com version only |
 | A one-line marker file, `lyrics-color-installed-spicetify`, written only when this installer was the one that installed Spicetify | The Spicetify config folder |
 | Two shortcuts (desktop and Start menu) and their icon file, `lyrics-color-spotify-<fingerprint>.ico`, drawn from the logo of your installed Spotify into the Spicetify config folder | Windows Store version only |
 
-It does not change your Spicetify theme, other extensions, the registry, startup programs or system settings.
+It does not change your Spicetify theme, other extensions, the registry, startup programs or system settings. The one thing that runs at logon is the scheduled task above, which is listed in Task Scheduler and can be disabled there.
 
-Running the installer again, for an update or after a Spotify update, overwrites these same files. It creates no logs, no temporary files and no extra copies, so nothing piles up. Spicetify's own `Backup` and `Extracted` folders are also replaced on each run, not added to.
+Running the installer again, for an update or after a Spotify update, overwrites these same files. It creates no temporary files and no extra copies, and the repair log keeps only its last 50 lines, so nothing piles up. Spicetify's own `Backup` and `Extracted` folders are also replaced on each run, not added to.
 
 ## Read before you run
 
