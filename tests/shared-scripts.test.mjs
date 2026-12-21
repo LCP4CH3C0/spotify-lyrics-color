@@ -17,7 +17,7 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
-export const SHARED = ['scripts/install.ps1', 'scripts/uninstall.ps1', 'scripts/repair.ps1', 'scripts/install.sh', 'scripts/uninstall.sh', 'tests/live/cdp.mjs', 'tests/live/harness.mjs', 'tests/shared-scripts.test.mjs'];
+export const SHARED = ['scripts/install.ps1', 'scripts/uninstall.ps1', 'scripts/repair.ps1', 'scripts/install.sh', 'scripts/uninstall.sh', 'tests/live/cdp.mjs', 'tests/live/harness.mjs', 'tests/live/run-live.ps1', 'tests/shared-scripts.test.mjs'];
 const BLOCK = /# --- product ---\n[\s\S]*?# --- end of product ---\n/;
 
 export function fingerprint(text) {

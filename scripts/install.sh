@@ -49,12 +49,12 @@ ext_info() {
     lyricsStudy:name) echo 'Lyrics Study' ;;
     lyricsStudy:slug) echo 'lyrics-study' ;;
     lyricsStudy:repo) echo 'LCP4CH3C0/spotify-lyrics-study' ;;
-    lyricsStudy:hint) echo 'click the translate button in the bottom bar (or profile menu > "Lyrics Study") to pick your language.' ;;
+    lyricsStudy:hint) echo 'click the button with two letters in the bottom bar (or profile menu > "Lyrics Study") to pick your language. While the lyrics are open, their lines go to Google Translate.' ;;
     audioVisualizer:file) echo 'audioVisualizer.js' ;;
     audioVisualizer:name) echo 'Audio Visualizer' ;;
     audioVisualizer:slug) echo 'audio-visualizer' ;;
     audioVisualizer:repo) echo 'LCP4CH3C0/spotify-lyrics-audiovisualizer' ;;
-    audioVisualizer:hint) echo 'click the bars button in the bottom bar to show the visualizer (profile menu > "Audio Visualizer" for its settings).' ;;
+    audioVisualizer:hint) echo 'click the button with three bars in the bottom bar to show the visualizer (profile menu > "Audio Visualizer" for its settings).' ;;
     *) return 1 ;;
   esac
 }

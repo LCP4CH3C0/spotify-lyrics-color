@@ -46,9 +46,9 @@ function Install-SpotifyLyrics {
         lyricsColor     = @{ File = 'lyricsColor.js'; Name = 'Lyrics Color'; Slug = 'lyrics-color'; Repo = 'LCP4CH3C0/spotify-lyrics-color'
                              Hint = 'click the droplet button in the bottom bar (or profile menu > "Lyrics Color") to pick your colors.' }
         lyricsStudy     = @{ File = 'lyricsStudy.js'; Name = 'Lyrics Study'; Slug = 'lyrics-study'; Repo = 'LCP4CH3C0/spotify-lyrics-study'
-                             Hint = 'click the translate button in the bottom bar (or profile menu > "Lyrics Study") to pick your language.' }
+                             Hint = 'click the button with two letters in the bottom bar (or profile menu > "Lyrics Study") to pick your language. While the lyrics are open, their lines go to Google Translate.' }
         audioVisualizer = @{ File = 'audioVisualizer.js'; Name = 'Audio Visualizer'; Slug = 'audio-visualizer'; Repo = 'LCP4CH3C0/spotify-lyrics-audiovisualizer'
-                             Hint = 'click the bars button in the bottom bar to show the visualizer (profile menu > "Audio Visualizer" for its settings).' }
+                             Hint = 'click the button with three bars in the bottom bar to show the visualizer (profile menu > "Audio Visualizer" for its settings).' }
     }
     # Downloads come from GitHub. The tests point this at a local folder (file:///...).
     $rawBase = if ($env:SPOTIFY_LYRICS_RAW_BASE) { $env:SPOTIFY_LYRICS_RAW_BASE.TrimEnd('/') } else { 'https://raw.githubusercontent.com' }
