@@ -113,6 +113,7 @@ Check 'The three enabled in the Spicetify config' ((Enabled 'lyricsColor.js') -a
 Check 'Repair script copied' ((Hash $repairCopy) -eq (Hash "$root\scripts\repair.ps1"))
 Check 'Uninstaller copied' ((Hash $uninstallCopy) -eq (Hash "$root\scripts\uninstall.ps1"))
 Check 'One "Uninstall <name>" Start menu entry per extension' (@($family.Values | Where-Object { -not (Test-Path "$startMenu\Uninstall $_.lnk") }).Count -eq 0)
+Check 'And one entry that removes them all' ((Test-Path "$startMenu\Uninstall all Spotify lyrics extensions.lnk") -and ("$(Get-Content "$configDir\spotify-lyrics-uninstall-all.cmd" -Raw -ErrorAction SilentlyContinue)" -match '-Extensions all'))
 $launcher = Get-Content "$configDir\lyrics-study-uninstall.cmd" -Raw -ErrorAction SilentlyContinue
 Check 'Each launcher runs the shared uninstaller for its extension' ("$launcher" -match 'spotify-lyrics-uninstall\.ps1" -Extensions lyricsStudy')
 Check 'What Lyrics Color 1.1.0 left is gone' ((-not (Get-ScheduledTask -TaskName 'Lyrics Color - repair after Spotify update' -ErrorAction SilentlyContinue)) -and -not (Test-Path "$configDir\lyrics-color-repair.ps1") -and -not (Test-Path "$configDir\lyrics-color-uninstall.ps1")) "old task there before: $legacyBefore"
@@ -199,18 +200,18 @@ $code = Uninstall-Some 'lyricsColor'
 Check 'Uninstaller exits with 0' ($code -eq 0) "exit $code"
 Check 'Lyrics Color disabled, its file, launcher and Start menu entry removed' ((-not (Enabled 'lyricsColor.js')) -and -not (Test-Path "$configDir\Extensions\lyricsColor.js") -and -not (Test-Path "$configDir\lyrics-color-uninstall.cmd") -and -not (Test-Path "$startMenu\Uninstall Lyrics Color.lnk"))
 Check 'The other two untouched' ((Enabled 'lyricsStudy.js') -and (Enabled 'audioVisualizer.js') -and (Test-Path "$startMenu\Uninstall Lyrics Study.lnk") -and (Test-Path "$configDir\audio-visualizer-uninstall.cmd"))
-Check 'What they share stays: task, repair script, uninstaller copy' ([bool](Get-ScheduledTask -TaskName $taskName -ErrorAction SilentlyContinue) -and (Test-Path $repairCopy) -and (Test-Path $uninstallCopy))
+Check 'What they share stays: task, repair script, uninstaller copy, the entry that removes them all' ((Test-Path "$startMenu\Uninstall all Spotify lyrics extensions.lnk") -and [bool](Get-ScheduledTask -TaskName $taskName -ErrorAction SilentlyContinue) -and (Test-Path $repairCopy) -and (Test-Path $uninstallCopy))
 $index = Get-Content "$apps\xpui\index.html" -Raw -ErrorAction SilentlyContinue
 Check 'Spotify no longer loads Lyrics Color, still loads the other two' ($index -and ($index -notmatch 'lyricsColor\.js') -and ($index -match 'lyricsStudy\.js') -and ($index -match 'audioVisualizer\.js')) "loads: $(([regex]::Matches("$index", 'extensions/[\w.-]+\.js') | ForEach-Object Value) -join ', ')"
 
 # ------------------------------------------------------------------ 3b. uninstall the rest
 Write-Host "`n== 3b. Uninstall the other two" -ForegroundColor Cyan
-$code = Uninstall-Some 'lyricsStudy,audioVisualizer'
+$code = Uninstall-Some 'all'
 Check 'Uninstaller exits with 0' ($code -eq 0) "exit $code"
 Check 'Both disabled and their files removed' ((-not (Enabled 'lyricsStudy.js')) -and (-not (Enabled 'audioVisualizer.js')) -and -not (Test-Path "$configDir\Extensions\lyricsStudy.js") -and -not (Test-Path "$configDir\Extensions\audioVisualizer.js"))
 Check 'Scheduled task removed' (-not (Get-ScheduledTask -TaskName $taskName -ErrorAction SilentlyContinue))
 Check 'Repair script and log removed' (-not (Test-Path $repairCopy) -and -not (Test-Path $logFile))
-Check 'Uninstaller copy, launchers and Start menu entries removed' (-not (Test-Path $uninstallCopy) -and -not (Get-ChildItem "$configDir\*-uninstall.cmd" -ErrorAction SilentlyContinue) -and (@($family.Values | Where-Object { Test-Path "$startMenu\Uninstall $_.lnk" }).Count -eq 0))
+Check 'Uninstaller copy, launchers and Start menu entries removed' (-not (Test-Path $uninstallCopy) -and -not (Get-ChildItem "$configDir\*-uninstall*.cmd" -ErrorAction SilentlyContinue) -and -not (Test-Path "$startMenu\Uninstall all Spotify lyrics extensions.lnk") -and (@($family.Values | Where-Object { Test-Path "$startMenu\Uninstall $_.lnk" }).Count -eq 0))
 $othersAfter = @((& $spicetify config extensions) | Where-Object { $_ })
 Check 'Spicetify and its other extensions kept' ((Test-Path $spicetify) -and (@($othersBefore | Where-Object { $othersAfter -notcontains $_ }).Count -eq 0)) "others: $($othersAfter -join ', ')"
 $index = Get-Content "$apps\xpui\index.html" -Raw -ErrorAction SilentlyContinue

@@ -5,9 +5,11 @@
 #
 #   .\scripts\uninstall.ps1                          the extensions of this repository
 #   .\scripts\uninstall.ps1 -Extensions lyricsStudy  only that one
+#   .\scripts\uninstall.ps1 -Extensions all          every one of the family you have
 #
 # The installer leaves a copy of this file next to the Spicetify config, and for each
 # extension an "Uninstall <name>" entry in the Start menu that runs it for that one.
+# With two or more installed there is also "Uninstall all Spotify lyrics extensions".
 #
 # For each extension removed: disables it and deletes its file, its Start menu entry
 # and its launcher. With the last extension of the family it also deletes what they
@@ -43,12 +45,11 @@ function Uninstall-SpotifyLyrics($requested) {
     # A launcher passes "-Extensions a,b" as one string.
     $chosen = @($requested | ForEach-Object { $_ -split '[,; ]+' } | Where-Object { $_ })
     if ($chosen.Count -eq 0) { $chosen = @($SpotifyLyricsProduct.Extensions) }
+    $all = $chosen -contains 'all'
+    if ($all) { $chosen = @($catalog.Keys) }
     foreach ($id in $chosen) {
-        if (-not $catalog.Contains($id)) { Write-Fail "Unknown extension '$id'. Known: $($catalog.Keys -join ', ')."; return }
+        if (-not $catalog.Contains($id)) { Write-Fail "Unknown extension '$id'. Known: $($catalog.Keys -join ', '), all."; return }
     }
-    $files = @($chosen | ForEach-Object { $catalog[$_].File })
-    $names = ($chosen | ForEach-Object { $catalog[$_].Name }) -join ', '
-
     $identity = [Security.Principal.WindowsIdentity]::GetCurrent()
     $principal = New-Object Security.Principal.WindowsPrincipal($identity)
     if ($principal.IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)) {
@@ -70,6 +71,15 @@ function Uninstall-SpotifyLyrics($requested) {
 
     $configFile = (& $spicetify -c | Select-Object -Last 1)
     $configDir = if ($configFile) { Split-Path -Parent $configFile.Trim() } else { $null }
+
+    # "all" means the ones that are here: enabled, or with their file still in place.
+    if ($all) {
+        $enabled = (& $spicetify config extensions) -join ' '
+        $present = @($chosen | Where-Object { $enabled -match [regex]::Escape($catalog[$_].File) -or ($configDir -and (Test-Path (Join-Path $configDir "Extensions\$($catalog[$_].File)"))) })
+        if ($present.Count -gt 0) { $chosen = $present }
+    }
+    $files = @($chosen | ForEach-Object { $catalog[$_].File })
+    $names = ($chosen | ForEach-Object { $catalog[$_].Name }) -join ', '
 
     # What uses Spicetify besides the extensions being removed: other extensions of the
     # family, or anything else (a theme, a custom app, another extension).
@@ -142,9 +152,17 @@ function Uninstall-SpotifyLyrics($requested) {
         $paths = @((Join-Path $programs "Uninstall $($extension.Name).lnk"))
         if ($configDir) {
             $paths += Join-Path $configDir "Extensions\$($extension.File)"
-            # The launcher that started this deletes itself when done.
-            if (-not $env:SPOTIFY_LYRICS_FROM_LAUNCHER) { $paths += Join-Path $configDir "$($extension.Slug)-uninstall.cmd" }
+            # The launcher that started this deletes itself when done. It gives its file
+            # name; the ones written by 1.2.0 and older give "1".
+            $launcher = "$($extension.Slug)-uninstall.cmd"
+            if (@('1', $launcher) -notcontains $env:SPOTIFY_LYRICS_FROM_LAUNCHER) { $paths += Join-Path $configDir $launcher }
         }
+        Remove-Found $paths
+    }
+    # The entry that removes them all is of no use with fewer than two left.
+    if ($remaining.Count -lt 2) {
+        $paths = @((Join-Path $programs 'Uninstall all Spotify lyrics extensions.lnk'))
+        if ($configDir -and $env:SPOTIFY_LYRICS_FROM_LAUNCHER -ne 'spotify-lyrics-uninstall-all.cmd') { $paths += Join-Path $configDir 'spotify-lyrics-uninstall-all.cmd' }
         Remove-Found $paths
     }
     # Left by Lyrics Color 1.1.0 and older, which had its own copies of these.

@@ -183,28 +183,33 @@ function Install-SpotifyLyrics {
         Write-Host "Could not save a copy of the uninstaller: $($_.Exception.Message)" -ForegroundColor Yellow
     }
     if (Test-Path $uninstallTarget) {
-        foreach ($id in $chosen) {
-            $extension = $catalog[$id]
+        # With two or more of the family installed, now or before, one more entry removes
+        # them all. The uninstaller deletes it when fewer than two are left.
+        $entries = @($chosen | ForEach-Object { @{ Name = $catalog[$_].Name; Launcher = "$($catalog[$_].Slug)-uninstall.cmd"; Argument = $_; Description = "Remove the $($catalog[$_].Name) extension from Spotify" } })
+        if (@($catalog.Values | Where-Object { Test-Path (Join-Path $targetDir $_.File) }).Count -ge 2) {
+            $entries += @{ Name = 'all Spotify lyrics extensions'; Launcher = 'spotify-lyrics-uninstall-all.cmd'; Argument = 'all'; Description = 'Remove Lyrics Color, Lyrics Study and Audio Visualizer from Spotify' }
+        }
+        foreach ($item in $entries) {
             try {
                 # The launcher runs the copy for its extension, waits for a key so the
                 # result can be read, and deletes itself. It leaves this folder first and
                 # does all of it in one line, because the uninstaller may delete the folder.
-                $launcher = Join-Path $configDir "$($extension.Slug)-uninstall.cmd"
+                $launcher = Join-Path $configDir $item.Launcher
                 $launcherLines = @(
                     '@echo off',
-                    'set SPOTIFY_LYRICS_FROM_LAUNCHER=1',
+                    'set SPOTIFY_LYRICS_FROM_LAUNCHER=%~nx0',
                     'cd /d "%TEMP%"',
-                    "powershell -NoProfile -ExecutionPolicy Bypass -File `"%~dp0spotify-lyrics-uninstall.ps1`" -Extensions $id & echo. & pause & (goto) 2>nul & del `"%~f0`" 2>nul"
+                    "powershell -NoProfile -ExecutionPolicy Bypass -File `"%~dp0spotify-lyrics-uninstall.ps1`" -Extensions $($item.Argument) & echo. & pause & (goto) 2>nul & del `"%~f0`" 2>nul"
                 )
                 Set-Content -Path $launcher -Value $launcherLines -Encoding ASCII
                 $uninstallShell = New-Object -ComObject WScript.Shell
-                $entry = $uninstallShell.CreateShortcut((Join-Path ([Environment]::GetFolderPath('Programs')) "Uninstall $($extension.Name).lnk"))
+                $entry = $uninstallShell.CreateShortcut((Join-Path ([Environment]::GetFolderPath('Programs')) "Uninstall $($item.Name).lnk"))
                 $entry.TargetPath = $launcher
                 $entry.WorkingDirectory = $configDir
-                $entry.Description = "Remove the $($extension.Name) extension from Spotify"
+                $entry.Description = $item.Description
                 $entry.Save()
             } catch {
-                Write-Host "Could not create the Start menu entry for uninstalling $($extension.Name): $($_.Exception.Message)" -ForegroundColor Yellow
+                Write-Host "Could not create the Start menu entry for uninstalling $($item.Name): $($_.Exception.Message)" -ForegroundColor Yellow
             }
         }
     }

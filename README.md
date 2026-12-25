@@ -152,7 +152,7 @@ On Linux, Spotify installed as a Snap cannot be modified by Spicetify. Use the a
 
 ## Uninstall
 
-On Windows: in the panel click "Uninstall" and confirm, close Spotify, then open the Start menu and choose **"Uninstall Lyrics Color"**. This works even if you deleted the project folder.
+On Windows: in the panel click "Uninstall" and confirm, close Spotify, then open the Start menu and choose **"Uninstall Lyrics Color"**. This works even if you deleted the project folder. If you have [other extensions of the family](#other-extensions-of-the-family) too, **"Uninstall all Spotify lyrics extensions"** removes them all at once.
 
 From the project folder: double-click `uninstall-spotify-lyrics-color.cmd` on Windows, or run `bash scripts/uninstall.sh` on macOS and Linux.
 
@@ -179,7 +179,9 @@ On Windows, with Spotify from spotify.com, the installer takes care of it. It cr
 
 - **Same version, still patched:** it does nothing and exits.
 - **Same version, but Spotify was reinstalled or repaired** with its own installer, which puts Spotify's original files back: it runs `spicetify apply`, the same way as below.
-- **Spotify was updated:** it runs `spicetify backup apply` in the background. If Spotify is open, it **closes and reopens by itself**, with the extension back; the music stops for a few seconds. If Spotify is closed, it stays closed. Each repair adds one line to `spotify-lyrics-repair.log` in the Spicetify config folder (`%APPDATA%\spicetify`).
+- **Spotify was updated:** it runs `spicetify backup apply` in the background. If Spotify is open, it **closes and reopens by itself**, with the extension back; the music stops for a few seconds. If Spotify is closed, it stays closed.
+
+Each repair adds one line to `spotify-lyrics-repair.log` in the Spicetify config folder (`%APPDATA%\spicetify`), saying whether the extensions really are back. A check with nothing to do adds a line only when it finds something new.
 
 Good to know:
 
@@ -276,7 +278,7 @@ $env:SPOTIFY_LYRICS_EXTENSIONS = 'lyricsColor,lyricsStudy'
 iwr -useb https://raw.githubusercontent.com/LCP4CH3C0/spotify-lyrics-color/main/scripts/install.ps1 | iex
 ```
 
-Each extension gets its own "Uninstall <name>" entry in the Start menu. Removing one leaves the others working; the repair task and, if the installer brought it, Spicetify itself go with the last one.
+Each extension gets its own "Uninstall <name>" entry in the Start menu, and with two or more installed there is also "Uninstall all Spotify lyrics extensions". Removing one leaves the others working; the repair task and, if the installer brought it, Spicetify itself go with the last one.
 
 ## Related projects
 
@@ -352,6 +354,11 @@ Toda atualização do Spotify desfaz o que o Spicetify mudou, e o botão de gota
 - Se o Spotify foi atualizado, ela aplica o Spicetify de novo em segundo plano. Se o Spotify estiver aberto, ele **fecha e abre sozinho**, já com a extensão, e a música para por alguns segundos. Uma janela do PowerShell pode piscar por um instante.
 - Como o Spotify costuma se atualizar enquanto está aberto, a extensão volta no **próximo** login. Para ter na hora, rode o instalador de novo.
 - A tarefa roda com o seu usuário, sem permissão de administrador, e aparece no Agendador de Tarefas, onde dá para desativá-la. O desinstalador a remove.
+- Cada reparo fica registrado em `%APPDATA%\spicetify\spotify-lyrics-repair.log`, com as versões do Spotify e se as extensões voltaram mesmo.
 - Na versão da Microsoft Store não há tarefa: o atalho "Spotify (Spicetify)" já faz isso a cada abertura.
+
+**Desinstalar**
+
+Menu Iniciar > **"Uninstall Lyrics Color"**. Se você tiver mais de uma extensão da família, **"Uninstall all Spotify lyrics extensions"** tira todas de uma vez. Se foi este instalador que trouxe o Spicetify, ele sai junto com a última, e o Spotify volta ao original.
 
 O restante deste README está em inglês.

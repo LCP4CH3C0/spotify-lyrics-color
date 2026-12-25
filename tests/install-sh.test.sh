@@ -150,11 +150,14 @@ run_cycle() {
   check 'the other extension is downloaded from its repository' "cmp -s '$HOME/.config/spicetify/Extensions/lyricsStudy.js' '$RAW/LCP4CH3C0/spotify-lyrics-study/main/extension/lyricsStudy.js'"
   check 'both are enabled, Lyrics Color only once' "grep -q -x 'config extensions lyricsStudy.js' '$STUB_LOG' && [ \"\$(grep -c -x 'lyricsColor.js' '$STUB_STATE')\" = '1' ]"
   check 'each one has its uninstall script' "[ -f '$HOME/.config/spicetify/lyrics-color-uninstall.sh' ] && [ -f '$HOME/.config/spicetify/lyrics-study-uninstall.sh' ]"
+  all="$HOME/.config/spicetify/spotify-lyrics-uninstall-all.sh"
+  check 'and there is one that removes them all' "grep -q 'spotify-lyrics-uninstall.sh\" all' '$all'"
   if [ "$code" -ne 0 ]; then echo 'Installer output:'; cat "$work/install7.txt"; fi
   printf 'current_theme = \nextensions = lyricsColor.js|lyricsStudy.js\ncustom_apps = \n' > "$HOME/.config/spicetify/config-xpui.ini"
   bash "$HOME/.config/spicetify/lyrics-color-uninstall.sh" > "$work/uninstall6.txt" 2>&1 < /dev/null; code=$?
   check 'removing one exits with success' "[ $code -eq 0 ]"
   check 'Spicetify stays while the other one uses it' "! grep -q 'restore' '$STUB_LOG' && grep -q 'Lyrics Study still uses it' '$work/uninstall6.txt'"
+  check 'with one left, the script that removes them all is gone' "[ ! -f '$all' ]"
   check 'the other one is untouched' "[ -f '$HOME/.config/spicetify/Extensions/lyricsStudy.js' ] && grep -q -x 'lyricsStudy.js' '$STUB_STATE'"
   check 'the shared uninstaller stays' "[ -f '$HOME/.config/spicetify/spotify-lyrics-uninstall.sh' ] && [ ! -f '$HOME/.config/spicetify/lyrics-color-uninstall.sh' ]"
   printf 'current_theme = \nextensions = lyricsStudy.js\ncustom_apps = \n' > "$HOME/.config/spicetify/config-xpui.ini"
@@ -162,6 +165,16 @@ run_cycle() {
   check 'removing the last one exits with success' "[ $code -eq 0 ]"
   check 'then Spicetify goes: Spotify restored, folder deleted' "grep -q -x 'restore' '$STUB_LOG' && [ ! -d '$HOME/.config/spicetify' ]"
   mkdir -p "$HOME/.config/spicetify"
+
+  echo '--- two extensions, removed at once'
+  SPOTIFY_LYRICS_EXTENSIONS='lyricsColor,lyricsStudy' SPOTIFY_LYRICS_RAW_BASE="$RAW_URL" \
+    bash "$ROOT/scripts/install.sh" > "$work/install8.txt" 2>&1
+  rm -f "$marker"
+  printf 'current_theme = \nextensions = lyricsColor.js|lyricsStudy.js\ncustom_apps = \n' > "$HOME/.config/spicetify/config-xpui.ini"
+  bash "$all" > "$work/uninstall8.txt" 2>&1 < /dev/null; code=$?
+  check 'exits with success' "[ $code -eq 0 ]"
+  check 'both are disabled and their files deleted' "! grep -q -E 'lyrics(Color|Study)' '$STUB_STATE' && [ ! -f '$HOME/.config/spicetify/Extensions/lyricsColor.js' ] && [ ! -f '$HOME/.config/spicetify/Extensions/lyricsStudy.js' ]"
+  check 'no uninstall script is left' "[ -z \"\$(ls '$HOME/.config/spicetify' | grep uninstall)\" ]"
 
   echo '--- Spicetify that came with the installer: removed without a question'
   bash "$ROOT/scripts/install.sh" > "$work/install4.txt" 2>&1

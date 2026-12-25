@@ -6,9 +6,11 @@
 #
 #   ./scripts/uninstall.sh                the extensions of this repository
 #   ./scripts/uninstall.sh lyricsStudy    only that one
+#   ./scripts/uninstall.sh all            every one of the family
 #
 # The installer leaves a copy of this file next to the Spicetify config, with a small
-# <name>-uninstall.sh for each extension that runs it for that one.
+# <name>-uninstall.sh for each extension that runs it for that one, and with two or more
+# installed, spotify-lyrics-uninstall-all.sh.
 #
 # For each extension removed: disables it, re-applies and deletes its files. With the
 # last extension of the family it also deletes this uninstaller's copy.
@@ -49,10 +51,11 @@ fail() { printf 'error: %s\n' "$1" >&2; exit 1; }
 CHOSEN="$*"
 [ -n "$CHOSEN" ] || CHOSEN="$PRODUCT_EXTENSIONS"
 CHOSEN="$(printf '%s' "$CHOSEN" | tr ',;' '  ')"
+case " $CHOSEN " in *' all '*) CHOSEN="$FAMILY" ;; esac
 NAMES=''
 CHOSEN_FILES=''
 for ID in $CHOSEN; do
-  ext_info "$ID" file >/dev/null || fail "Unknown extension '$ID'. Known: $FAMILY."
+  ext_info "$ID" file >/dev/null || fail "Unknown extension '$ID'. Known: $FAMILY all."
   NAMES="${NAMES:+$NAMES, }$(ext_info "$ID" name)"
   CHOSEN_FILES="$CHOSEN_FILES $(ext_info "$ID" file)"
 done
@@ -81,10 +84,12 @@ is_chosen_file() { case " $CHOSEN_FILES " in *" $1 "*) return 0 ;; esac; return 
 # The other extensions of the family that stay enabled.
 ENABLED="$("$SPICETIFY" config extensions 2>/dev/null || true)"
 REMAINING=''
+REMAINING_COUNT=0
 for ID in $FAMILY; do
   FILE="$(ext_info "$ID" file)"
   if ! is_chosen_file "$FILE" && printf '%s\n' "$ENABLED" | grep -q "$FILE"; then
     REMAINING="${REMAINING:+$REMAINING, }$(ext_info "$ID" name)"
+    REMAINING_COUNT=$((REMAINING_COUNT + 1))
   fi
 done
 
@@ -135,6 +140,9 @@ if [ -n "$CONFIG_DIR" ]; then
     remove_file "$CONFIG_DIR/Extensions/$(ext_info "$ID" file)"
     remove_file "$CONFIG_DIR/$(ext_info "$ID" slug)-uninstall.sh"
   done
+  if [ "$REMAINING_COUNT" -lt 2 ]; then
+    remove_file "$CONFIG_DIR/spotify-lyrics-uninstall-all.sh"
+  fi
   if [ -z "$REMAINING" ]; then
     remove_file "$CONFIG_DIR/spotify-lyrics-uninstall.sh"
   fi

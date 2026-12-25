@@ -167,6 +167,19 @@ if get_file "$PRODUCT_REPO" 'scripts/uninstall.sh' "$CONFIG_DIR/spotify-lyrics-u
       printf 'exec bash "$(dirname "$0")/spotify-lyrics-uninstall.sh" %s "$@"\n' "$ID"
     } > "$CONFIG_DIR/$(ext_info "$ID" slug)-uninstall.sh"
   done
+  # With two or more of the family installed, now or before, one more script removes
+  # them all. The uninstaller deletes it when fewer than two are left.
+  COUNT=0
+  for ID in lyricsColor lyricsStudy audioVisualizer; do
+    if [ -f "$TARGET_DIR/$(ext_info "$ID" file)" ]; then COUNT=$((COUNT + 1)); fi
+  done
+  if [ "$COUNT" -ge 2 ]; then
+    {
+      printf '#!/usr/bin/env bash\n'
+      printf '# Removes every Spotify lyrics extension. Written by their installer.\n'
+      printf 'exec bash "$(dirname "$0")/spotify-lyrics-uninstall.sh" all "$@"\n'
+    } > "$CONFIG_DIR/spotify-lyrics-uninstall-all.sh"
+  fi
 else
   warn 'Could not save a copy of the uninstaller.'
 fi
