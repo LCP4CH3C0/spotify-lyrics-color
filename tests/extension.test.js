@@ -333,25 +333,10 @@ app.deleteButtons(panel)[0].fire('click', {});
 check('so one preset is always selected', app.saved().presets.length === 1 && pressed(app, panel) === 'x');
 
 console.log('--- uninstall');
-const box = (name) => app.all(panel).find((n) => n.attributes['data-box'] === name);
-const faded = () => box('content').style.opacity === '0.25' && box('content').style.pointerEvents === 'none' && box('content').inert === true;
-check('the uninstall box is hidden at first and the panel is usable', box('uninstall').style.display === 'none' && !faded());
-app.action(panel, 'uninstall').fire('click');
-check('"Uninstall" opens a box in the middle of the panel, with the panel dimmed behind', box('uninstall').style.display === 'flex' && /top:50%/.test(box('uninstall').style.cssText) && faded());
-check('nothing is erased before confirming', app.saved().presets.length === 1);
-app.action(panel, 'uninstall-cancel').fire('click');
-check('cancel closes the box and unlocks the panel', box('uninstall').style.display === 'none' && !faded() && app.saved() !== null);
-app.action(panel, 'uninstall').fire('click');
-panel.fire('click', { target: box('content') });
-check('so does a click on the faded panel', box('uninstall').style.display === 'none' && !faded());
-app.action(panel, 'uninstall').fire('click');
-app.action(panel, 'uninstall-confirm').fire('click');
-check('confirming erases everything saved', app.saved() === null && names(app, panel) === 'Gray|Black|White');
-check('then says how to finish: close Spotify, use the Start menu entry', box('uninstall').style.display === 'flex' && app.all(panel).some((n) => /Start menu and choose "Uninstall Lyrics Color"/.test(n.textContent) && n.children.length === 0));
+check('the panel says where to uninstall', app.all(panel).some((n) => n.children.length === 0 && /^To uninstall, .*"Spotify Lyrics Extensions" or "Uninstall Lyrics Color" in the Start menu/.test(n.textContent)));
+check('and has no button for it', !app.all(panel).some((n) => /uninstall/.test(n.attributes['data-action'] || '')));
 check('it never touches the clipboard and shows no command to paste', app.state.copied === null && !app.all(panel).some((n) => /powershell|ExecutionPolicy|Ctrl\+V/i.test(n.textContent)));
-app.action(panel, 'uninstall-close').fire('click');
-check('OK closes the box', box('uninstall').style.display === 'none' && !faded());
-check('the footer shows only the version', app.all(panel).some((n) => n.textContent === 'v1.3.0') && !app.all(panel).some((n) => /^Lyrics Color 1/.test(n.textContent)));
+check('the footer shows only the version', app.all(panel).some((n) => n.textContent === 'v1.3.1') && !app.all(panel).some((n) => /^Lyrics Color 1/.test(n.textContent)));
 
 console.log('--- restoring the defaults');
 typeHex(app, panel, 0, '#123456');

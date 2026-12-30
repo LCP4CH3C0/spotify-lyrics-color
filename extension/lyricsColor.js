@@ -13,7 +13,7 @@
   }
 
   // Shown at the bottom of the panel. Keep in step with CHANGELOG.md.
-  const VERSION = '1.3.0';
+  const VERSION = '1.3.1';
 
   const STORAGE_KEY = 'lyrics-color:settings';
   const STYLE_ID = 'lyrics-color-style';
@@ -54,16 +54,8 @@
       reset: 'Restore defaults',
       resetConfirm: 'Click again to confirm: this brings back the three original presets and deletes yours',
       resetConfirmShort: 'Confirm?',
-      uninstall: 'Uninstall',
-      uninstallTitle: 'Uninstall Lyrics Color',
-      uninstallText: 'This erases your saved colors and presets. Removing the extension itself is then finished outside Spotify; the next step says how.',
-      uninstallConfirm: 'Erase saved colors',
-      uninstallDone: 'Saved colors erased. To finish:',
-      uninstallStep1: '1. Close Spotify.',
-      uninstallStep2Windows: '2. Open the Start menu and choose "Uninstall Lyrics Color".',
-      uninstallStep2Other: '2. Run the file lyrics-color-uninstall.sh. It is in the Spicetify config folder, next to config-xpui.ini.',
-      cancel: 'Cancel',
-      close: 'OK',
+      removeWindows: 'To uninstall, open "Spotify Lyrics Extensions" or "Uninstall Lyrics Color" in the Start menu.',
+      removeOther: 'To uninstall, run lyrics-color-uninstall.sh, in the Spicetify config folder.',
     },
     pt: {
       title: 'Cor da letra',
@@ -97,16 +89,8 @@
       reset: 'Restaurar padrão',
       resetConfirm: 'Clique de novo para confirmar: volta às três predefinições originais e apaga as suas',
       resetConfirmShort: 'Confirmar?',
-      uninstall: 'Desinstalar',
-      uninstallTitle: 'Desinstalar o Lyrics Color',
-      uninstallText: 'Isto apaga suas cores e predefinições salvas. A remoção da extensão em si termina fora do Spotify; o próximo passo mostra como.',
-      uninstallConfirm: 'Apagar cores salvas',
-      uninstallDone: 'Cores salvas apagadas. Para terminar:',
-      uninstallStep1: '1. Feche o Spotify.',
-      uninstallStep2Windows: '2. Abra o menu Iniciar e escolha "Uninstall Lyrics Color".',
-      uninstallStep2Other: '2. Rode o arquivo lyrics-color-uninstall.sh. Ele fica na pasta de configuração do Spicetify, ao lado do config-xpui.ini.',
-      cancel: 'Cancelar',
-      close: 'OK',
+      removeWindows: 'Para desinstalar, abra "Spotify Lyrics Extensions" ou "Uninstall Lyrics Color" no menu Iniciar.',
+      removeOther: 'Para desinstalar, rode lyrics-color-uninstall.sh, na pasta de configuração do Spicetify.',
     },
     es: {
       title: 'Color de la letra',
@@ -140,16 +124,8 @@
       reset: 'Restaurar valores',
       resetConfirm: 'Haz clic otra vez para confirmar: vuelven los tres ajustes originales y se eliminan los tuyos',
       resetConfirmShort: '¿Confirmar?',
-      uninstall: 'Desinstalar',
-      uninstallTitle: 'Desinstalar Lyrics Color',
-      uninstallText: 'Esto borra tus colores y ajustes guardados. La eliminación de la extensión se termina fuera de Spotify; el siguiente paso explica cómo.',
-      uninstallConfirm: 'Borrar colores guardados',
-      uninstallDone: 'Colores guardados borrados. Para terminar:',
-      uninstallStep1: '1. Cierra Spotify.',
-      uninstallStep2Windows: '2. Abre el menú Inicio y elige "Uninstall Lyrics Color".',
-      uninstallStep2Other: '2. Ejecuta el archivo lyrics-color-uninstall.sh. Está en la carpeta de configuración de Spicetify, junto a config-xpui.ini.',
-      cancel: 'Cancelar',
-      close: 'OK',
+      removeWindows: 'Para desinstalar, abre "Spotify Lyrics Extensions" o "Uninstall Lyrics Color" en el menú Inicio.',
+      removeOther: 'Para desinstalar, ejecuta lyrics-color-uninstall.sh, en la carpeta de configuración de Spicetify.',
     },
     zh: {
       title: '歌词颜色',
@@ -183,16 +159,8 @@
       reset: '恢复默认',
       resetConfirm: '再次点击以确认：将恢复三个原始预设，并删除你的预设',
       resetConfirmShort: '确认？',
-      uninstall: '卸载',
-      uninstallTitle: '卸载 Lyrics Color',
-      uninstallText: '这会清除你保存的颜色和预设。扩展本身需要在 Spotify 之外完成移除，下一步会说明方法。',
-      uninstallConfirm: '清除已保存的颜色',
-      uninstallDone: '已清除保存的颜色。接下来：',
-      uninstallStep1: '1. 关闭 Spotify。',
-      uninstallStep2Windows: '2. 打开“开始”菜单，选择“Uninstall Lyrics Color”。',
-      uninstallStep2Other: '2. 运行文件 lyrics-color-uninstall.sh。它位于 Spicetify 的配置文件夹中，与 config-xpui.ini 在一起。',
-      cancel: '取消',
-      close: '确定',
+      removeWindows: '要卸载，请在“开始”菜单中打开“Spotify Lyrics Extensions”或“Uninstall Lyrics Color”。',
+      removeOther: '要卸载，请运行 Spicetify 配置文件夹中的 lyrics-color-uninstall.sh。',
     },
   };
 
@@ -368,7 +336,7 @@
     return `#${channel(5)}${channel(3)}${channel(1)}`;
   }
 
-  // Used only to word the last uninstall step for the system in use.
+  // Used only to word the line about uninstalling for the system in use.
   function onWindows() {
     return /win/i.test(String(navigator.platform || navigator.userAgent || ''));
   }
@@ -468,14 +436,12 @@
   function buildPanel() {
     // Rule of the layout: the panel keeps its size. Only the list of presets may grow
     // or shrink it, and that includes the form that opens under the list. Everything
-    // else that comes and goes (the color picker, notices, the uninstall steps) floats
+    // else that comes and goes (the color picker, notices) floats
     // over the panel instead of pushing it.
     const floatCss = 'position:absolute;left:0;right:0;bottom:0;z-index:4;background:#282828;border:1px solid #7a7a7a55;border-radius:8px;padding:12px;box-shadow:0 8px 24px #000000aa';
     const root = el('div', 'position:relative;min-width:340px');
-    // Everything that is not floating lives in "content", so that it can be dimmed and
-    // locked as one piece while the uninstall box is open.
-    const content = el('div', 'display:flex;flex-direction:column;gap:16px;transition:opacity .15s');
-    content.setAttribute('data-box', 'content');
+    // Everything that is not floating.
+    const content = el('div', 'display:flex;flex-direction:column;gap:16px');
     const inputs = {};
     const presetButtons = [];
 
@@ -832,11 +798,16 @@
     const body = el('div', 'display:flex;flex-direction:column;gap:16px;transition:opacity .15s');
     body.append(preview, grid, divider(), presetsTitle, presets, form);
 
-    const note = el('div', 'font-size:12px;opacity:0.7', t('note'));
+    // Where to uninstall. Only text: an extension cannot delete its own file or run a
+    // program. The app and the scripts both make the "Uninstall Lyrics Color" entry.
+    // Never copy a command to the clipboard or ask anyone to paste one into a terminal:
+    // that is how a common kind of malware works, and antivirus programs flag it.
+    const note = el('div', 'display:flex;flex-direction:column;gap:4px;font-size:12px;opacity:0.7');
+    note.append(el('div', '', t('note')), el('div', '', t(onWindows() ? 'removeWindows' : 'removeOther')));
     const version = el('div', 'flex:none;font-size:11px;opacity:0.5;white-space:nowrap', `v${VERSION}`);
 
     // Erases everything the extension saved and returns the panel to its first-install
-    // state. Used by "Restore defaults" and by "Uninstall".
+    // state. Used by "Restore defaults".
     function wipe() {
       Object.assign(settings, DEFAULTS, { presets: startingPresets() });
       if (typeof S.LocalStorage.remove === 'function') S.LocalStorage.remove(STORAGE_KEY);
@@ -872,87 +843,10 @@
       reset.style.color = 'inherit';
       wipe();
     });
-    // "Uninstall" opens a small box in the middle of the panel, with the rest of the
-    // panel faded and locked behind it. Spotify gives an extension no way to delete its own file
-    // or to run a program, so the box does the one part that only code inside Spotify
-    // can do, erasing the saved colors, and then says how to finish: on Windows, the
-    // "Uninstall Lyrics Color" entry the installer put in the Start menu.
-    //
-    // It deliberately does not copy a command to the clipboard or ask anyone to paste
-    // something into a terminal. That is how a common kind of malware works, and
-    // antivirus programs rightly flag software that does it.
-    const uninstall = el('button', 'padding:0;border:none;background:transparent;color:inherit;font-size:12px;text-decoration:underline;cursor:pointer;opacity:0.7;white-space:nowrap', t('uninstall'));
-    uninstall.type = 'button';
-    uninstall.setAttribute('data-action', 'uninstall');
-    uninstall.setAttribute('aria-expanded', 'false');
-
-    const uninstallBox = el('div', floatCss + ';bottom:auto;left:50%;right:auto;top:50%;transform:translate(-50%,-50%);width:calc(100% - 32px);max-width:400px;box-sizing:border-box;padding:20px;flex-direction:column;gap:12px;font-size:13px;line-height:1.5');
-    uninstallBox.setAttribute('data-box', 'uninstall');
-    uninstallBox.setAttribute('role', 'dialog');
-    uninstallBox.setAttribute('aria-label', t('uninstallTitle'));
-
-    const boxButton = (label, action, primary) => {
-      const button = el('button', buttonCss + (primary ? ';background:#ffffff;color:#000000;border-color:#ffffff;font-weight:700' : ';background:transparent;color:inherit'), label);
-      button.type = 'button';
-      button.setAttribute('data-action', action);
-      return button;
-    };
-    const buttonRow = (...buttons) => {
-      const row = el('div', 'display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap');
-      row.append(...buttons);
-      return row;
-    };
-
-    const askPage = el('div', 'flex-direction:column;gap:12px');
-    const cancelUninstall = boxButton(t('cancel'), 'uninstall-cancel', false);
-    const confirmUninstall = boxButton(t('uninstallConfirm'), 'uninstall-confirm', true);
-    askPage.append(el('div', '', t('uninstallText')), buttonRow(cancelUninstall, confirmUninstall));
-
-    const donePage = el('div', 'flex-direction:column;gap:12px');
-    const doneText = el('div', '');
-    const closeUninstall = boxButton(t('close'), 'uninstall-close', true);
-    donePage.append(
-      doneText,
-      el('div', '', t('uninstallStep1')),
-      el('div', '', onWindows() ? t('uninstallStep2Windows') : t('uninstallStep2Other')),
-      buttonRow(closeUninstall),
-    );
-    uninstallBox.append(el('div', 'font-weight:700;font-size:15px', t('uninstallTitle')), askPage, donePage);
-
-    function showUninstall(page) {
-      const open = page !== null;
-      // The panel behind the box fades evenly and cannot be used. Fading the content
-      // itself, instead of laying a dark sheet over it, leaves no visible edge.
-      content.style.opacity = open ? '0.25' : '1';
-      content.style.pointerEvents = open ? 'none' : 'auto';
-      content.inert = open;
-      uninstallBox.style.display = open ? 'flex' : 'none';
-      askPage.style.display = page === 'ask' ? 'flex' : 'none';
-      donePage.style.display = page === 'done' ? 'flex' : 'none';
-      uninstall.setAttribute('aria-expanded', open ? 'true' : 'false');
-    }
-    showUninstall(null);
-    uninstall.addEventListener('click', () => showUninstall('ask'));
-    // A click on the faded panel, outside the box, closes the box.
-    root.addEventListener('click', (event) => {
-      if (uninstallBox.style.display === 'none' || !event || !event.target) return;
-      if (event.target === uninstall || (typeof uninstallBox.contains === 'function' && uninstallBox.contains(event.target))) return;
-      showUninstall(null);
-    });
-    cancelUninstall.addEventListener('click', () => showUninstall(null));
-    closeUninstall.addEventListener('click', () => showUninstall(null));
-    confirmUninstall.addEventListener('click', () => {
-      wipe();
-      doneText.textContent = t('uninstallDone');
-      showUninstall('done');
-    });
-
-    const links = el('div', 'display:flex;gap:16px;align-items:center;justify-content:flex-end');
-    links.append(reset, uninstall);
-    footer.append(version, links);
+    footer.append(version, reset);
 
     content.append(toggleRow, albumButton, divider(), body, divider(), note, footer);
-    root.append(content, albumMessage, picker, uninstallBox);
+    root.append(content, albumMessage, picker);
     refresh();
     return root;
   }

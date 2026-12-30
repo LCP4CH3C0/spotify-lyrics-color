@@ -157,7 +157,7 @@ done
 step "$NAMES copied to $TARGET_DIR"
 
 # Keep a copy of the uninstaller in a known place, and for each extension a small
-# script that runs it for that one. The "Uninstall" box in the Lyrics Color panel
+# script that runs it for that one. The Lyrics Color panel
 # names lyrics-color-uninstall.sh, so uninstalling works without this folder.
 if get_file "$PRODUCT_REPO" 'scripts/uninstall.sh' "$CONFIG_DIR/spotify-lyrics-uninstall.sh"; then
   for ID in $CHOSEN; do

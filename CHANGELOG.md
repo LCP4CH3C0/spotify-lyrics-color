@@ -4,6 +4,13 @@ All notable changes to this project are listed here.
 
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.3.1] - 2026-12-30
+
+### Changed
+
+- The "Uninstall" button left the panel. It could only erase the saved colors, and uninstalling had to be finished outside Spotify anyway. The panel now says where to uninstall, and "Restore defaults" erases the saved colors.
+- The README is in English only.
+
 ## [1.3.0] - 2026-12-25
 
 ### Added

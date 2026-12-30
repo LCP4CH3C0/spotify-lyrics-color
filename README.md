@@ -4,8 +4,6 @@ Choose the colors of the Spotify lyrics view, instead of the color Spotify takes
 
 A small open-source extension for the Spotify desktop app on Windows. It adds a panel inside Spotify where you pick the background and text colors of the lyrics. Changes apply instantly, with no restart and no file to edit.
 
-[Leia em português](#em-português)
-
 ![The Lyrics Color panel over the lyrics, with a custom preset applied](docs/images/custom-colors.png)
 
 ## The problem
@@ -84,7 +82,6 @@ Click the droplet button in the bottom bar, to the left of the lyrics button. If
 | Presets | Up to five. One is always selected. The form below the list renames it, saves the colors now in the panel into it, or deletes it. A preset cannot reuse the name or the exact colors of another. |
 | "+ New" | Saves the colors now in the panel as a new preset, with a name of up to 50 characters. |
 | "Restore defaults" | Back to the first-install state. Asks for a second click. |
-| "Uninstall" | Erases your saved colors and tells you how to finish. |
 
 ## Features
 
@@ -152,7 +149,7 @@ On Linux, Spotify installed as a Snap cannot be modified by Spicetify. Use the a
 
 ## Uninstall
 
-On Windows: in the panel click "Uninstall" and confirm, close Spotify, then open the Start menu and choose **"Uninstall Lyrics Color"**. This works even if you deleted the project folder. If you have [other extensions of the family](#other-extensions-of-the-family) too, **"Uninstall all Spotify lyrics extensions"** removes them all at once.
+On Windows: open the Start menu and choose **"Uninstall Lyrics Color"**. This works even if you deleted the project folder. If you have [other extensions of the family](#other-extensions-of-the-family) too, **"Uninstall all Spotify lyrics extensions"** removes them all at once.
 
 From the project folder: double-click `uninstall-spotify-lyrics-color.cmd` on Windows, or run `bash scripts/uninstall.sh` on macOS and Linux.
 
@@ -161,7 +158,7 @@ The uninstaller disables the extension and deletes its files, its shortcuts and 
 - **The Lyrics Color installer installed Spicetify:** the uninstaller removes Spicetify too, once no other extension of the family is left. Spotify is closed, goes back to its original files, and the Spicetify folders are deleted, so nothing is left on the computer. The exception: if you added a theme, a custom app or another extension to Spicetify in the meantime, Spicetify is kept.
 - **You already had Spicetify:** it is never touched. Your themes and other extensions stay. To undo Spicetify yourself, run `spicetify restore`.
 
-Your colors and presets are saved inside Spotify, where the uninstaller cannot reach. The "Uninstall" button in the panel erases them first; without it they come back if you install again.
+Your colors and presets are saved inside Spotify, where the uninstaller cannot reach. To erase them, click "Restore defaults" in the panel before uninstalling; without it they come back if you install again.
 
 The panel never copies a command to your clipboard and never asks you to paste anything into a terminal. That is how a common kind of malware works, and antivirus programs flag it.
 
@@ -302,63 +299,3 @@ This project is not affiliated with or endorsed by Spotify. The desktop method r
 ## License
 
 [MIT](LICENSE)
-
-## Em português
-
-**Spotify Lyrics Color** deixa você escolher as cores da tela de letras do Spotify, em vez da cor que o Spotify tira da capa do álbum.
-
-**O problema**
-
-O Spotify pinta a tela da letra com a cor predominante da capa. Em algumas músicas isso vira um fundo muito brilhante, como vermelho neon ou rosa choque, com texto branco por cima, o que cansa a vista em poucas linhas. Não existe configuração para mudar isso, e os usuários pedem essa opção no fórum do Spotify desde 2020.
-
-Eu comecei a usar o Spotify para estudar inglês lendo as letras junto com as músicas, então esse problema me atrapalhava todo dia. O aplicativo do Spotify é construído sobre o Chromium, ou seja, a interface dele é HTML e CSS, e aproveitei isso para criar esta extensão de código aberto.
-
-**Como instalar no Windows**
-
-1. Instale o Spotify por [spotify.com/download](https://www.spotify.com/download) (recomendado) ou pela [Microsoft Store](https://apps.microsoft.com/detail/9ncbcszsjrsb). Abra e faça login pelo menos uma vez.
-2. [Baixe o `install-spotify-lyrics-color.cmd`](https://github.com/LCP4CH3C0/spotify-lyrics-color/releases/latest/download/install-spotify-lyrics-color.cmd). Se o navegador perguntar, escolha manter o arquivo.
-3. Desbloqueie o arquivo: botão direito > **Propriedades** > marque **Desbloquear** no fim da aba Geral > **OK**.
-4. Dê dois cliques em `install-spotify-lyrics-color.cmd`.
-
-O passo 3 é necessário porque o Windows marca todo arquivo baixado da internet e não executa um script marcado. No Windows 11 com o Controle de Aplicativo Inteligente ligado, aparece "O Controle de Aplicativo Inteligente bloqueou um arquivo que pode não ser seguro", sem opção de continuar. Marcar "Desbloquear" tira a marca só desse arquivo. Ele tem cerca de dez linhas, e você pode abri-lo no Bloco de Notas antes para ler o que faz.
-
-O Spotify reinicia com um botão de gota na barra de baixo.
-
-**Como usar**
-
-Clique no botão de gota para escolher o fundo, a linha atual e as outras linhas, salvar até cinco predefinições ou voltar para as cores do álbum. O painel aparece em português quando o Spotify está em português.
-
-O padrão é fundo cinza escuro com texto branco, as mesmas cores do editor do VS Code que uso para programar no dia a dia, mas tudo pode ser personalizado.
-
-**Sobre o Spicetify**
-
-O [Spicetify](https://spicetify.app) é uma ferramenta de código aberto para personalizar o aplicativo do Spotify de forma geral: temas, extensões e até páginas novas. Ele faz muito mais do que este projeto, e vale conhecer.
-
-O meu problema era mais específico: só a tela de letras, para conseguir estudar. Então este projeto usa o Spicetify para uma coisa só e automatiza o resto: o instalador baixa o Spicetify, ajusta o que precisa e adiciona a extensão, sem você precisar aprender a ferramenta.
-
-**Onde funciona**
-
-Os três cenários do Windows foram testados: Spotify de spotify.com, Spotify da Microsoft Store e web player, no Windows 11 (25H2), com o Spotify 1.3.12 e o Spicetify 2.46.7. A versão de spotify.com foi testada de novo com o Spotify 1.3.14, incluindo o reparo depois de uma atualização. O que mais pesa é a versão do Spotify, porque ela pode mudar os nomes internos que a extensão usa. A versão do Windows quase não influencia.
-
-- **Windows, com o Spotify baixado de spotify.com:** é o ambiente para o qual o projeto foi feito, e o recomendado. Instala uma vez e usa o Spotify normalmente.
-- **Windows, com o Spotify da Microsoft Store:** funciona bem, com um detalhe: o Spotify precisa ser aberto pelo atalho "Spotify (Spicetify)" que o instalador cria.
-- **Web player (`open.spotify.com`):** funciona com o Stylus, uma extensão de navegador feita por terceiros. Nesse caso só as cores mudam, sem o painel e sem predefinições. Uma extensão própria está nos planos.
-- **macOS e Linux:** criei uma versão junto com o Claude, mas ainda não validei: tenho pouca experiência com esses sistemas, não tenho Mac e não montei uma máquina Linux para isso. Se houver procura, eu valido.
-- **Celular e tablet:** não funciona.
-
-**Depois de uma atualização do Spotify**
-
-Toda atualização do Spotify desfaz o que o Spicetify mudou, e o botão de gota some até o Spicetify aplicar de novo. No Windows, com o Spotify de spotify.com, o instalador cria uma tarefa agendada chamada **"Spotify lyrics extensions - repair after Spotify update"**, que cuida disso sozinha (a mesma tarefa serve para as outras extensões da família, se você tiver):
-
-- Ela roda uns 30 segundos depois que você entra no Windows. Se o Spotify não mudou de versão e continua com o Spicetify aplicado, não faz nada. Se ele foi reinstalado na mesma versão, ela também aplica o Spicetify de novo.
-- Se o Spotify foi atualizado, ela aplica o Spicetify de novo em segundo plano. Se o Spotify estiver aberto, ele **fecha e abre sozinho**, já com a extensão, e a música para por alguns segundos. Uma janela do PowerShell pode piscar por um instante.
-- Como o Spotify costuma se atualizar enquanto está aberto, a extensão volta no **próximo** login. Para ter na hora, rode o instalador de novo.
-- A tarefa roda com o seu usuário, sem permissão de administrador, e aparece no Agendador de Tarefas, onde dá para desativá-la. O desinstalador a remove.
-- Cada reparo fica registrado em `%APPDATA%\spicetify\spotify-lyrics-repair.log`, com as versões do Spotify e se as extensões voltaram mesmo.
-- Na versão da Microsoft Store não há tarefa: o atalho "Spotify (Spicetify)" já faz isso a cada abertura.
-
-**Desinstalar**
-
-Menu Iniciar > **"Uninstall Lyrics Color"**. Se você tiver mais de uma extensão da família, **"Uninstall all Spotify lyrics extensions"** tira todas de uma vez. Se foi este instalador que trouxe o Spicetify, ele sai junto com a última, e o Spotify volta ao original.
-
-O restante deste README está em inglês.

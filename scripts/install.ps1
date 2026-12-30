@@ -174,7 +174,7 @@ function Install-SpotifyLyrics {
     Write-Step "$names copied to $targetDir"
 
     # Keep a copy of the uninstaller in a known place, with a small launcher and a Start
-    # menu entry for each extension. The "Uninstall" box in the Lyrics Color panel points
+    # menu entry for each extension. The Lyrics Color panel points
     # to its entry, so uninstalling works without this folder and without typing anything.
     $uninstallTarget = Join-Path $configDir 'spotify-lyrics-uninstall.ps1'
     try {
